@@ -58,35 +58,15 @@ function render() {
   document.querySelector('#app').innerHTML = `
     <div class="shell">
       <nav class="rail" aria-label="Navegação principal">
-        <a class="brand-mark" href="#" aria-label="Oficina"><span></span></a>
+        <img class="signature" src="/brand.svg" alt="pastana.design">
         <div class="rail-links">
           ${Object.entries({ Skills: 'skills', Agentes: 'agents', 'Personas Sintéticas': 'personas', Workflows: 'workflows' }).map(([label, icon]) => `
             <button class="rail-link ${activeSection === label ? 'active' : ''}" data-section="${label}" aria-label="${label}">
               ${icons[icon]}<span>${label === 'Personas Sintéticas' ? 'Personas' : label}</span>
             </button>`).join('')}
         </div>
-        <div class="rail-bottom"><span class="avatar">J</span></div>
+        <div class="local">Oficina · Workflow Studio</div>
       </nav>
-
-      <aside class="library">
-        <div class="library-head">
-          <div><h2>${activeSection}</h2><p>${activeSection === 'Workflows' ? `${state.steps.length - 1} etapas conectadas` : `${collections[activeSection]?.length || 0} itens na biblioteca`}</p></div>
-          <button class="icon-button dark" id="new-item" aria-label="Novo">${icons.plus}</button>
-        </div>
-        ${activeSection === 'Workflows' ? `
-          <button class="workflow-tile selected" id="workflow-tile">
-            <span class="eyebrow lime">Workflow</span><strong>${esc(state.name)}</strong><span>${esc(state.description)}</span>
-            <span class="tile-meta"><i></i> ${state.steps.length} etapas <b>·</b> atualizado agora</span>
-          </button>
-          <div class="library-tip"><span class="tip-icon">✳</span><p>Guarde um processo que funciona. Reutilize com um novo briefing.</p></div>
-        ` : (collections[activeSection] || []).map((item, i) => `
-          <button class="resource-card" data-resource="${esc(item[0])}">
-            <span class="resource-symbol ${['mint','peach','blue'][i % 3]}">${activeSection === 'Skills' ? '✳' : activeSection === 'Agentes' ? '◉' : '◎'}</span>
-            <span class="resource-copy"><strong>${esc(item[0])}</strong><span>${esc(item[1])}</span><small>${esc(item[2])}</small></span>
-            <span class="resource-count">${esc(item[3])}</span>
-          </button>`).join('')}
-        <div class="workspace-path"><span class="path-dot"></span><span>Workspace</span><code>~/design/agent-studio</code></div>
-      </aside>
 
       <main class="main-area">
         ${activeSection === 'Workflows' ? renderWorkflow(selected) : renderCollection()}
@@ -99,8 +79,8 @@ function render() {
 function renderWorkflow(selected) {
   return `
     <header class="topbar">
-      <div class="title-block"><span class="eyebrow lime">Workflow</span><h1>${esc(state.name)}</h1><p>${esc(state.description)}</p></div>
-      <div class="top-actions"><button class="button soft" id="add-step">${icons.plus}<span>Etapa</span></button><button class="button danger" id="delete-step">Excluir</button><button class="button primary" id="save">Salvar</button></div>
+      <div class="title-block"><span class="eyebrow lime">Oficina / Workflow</span><h1>${esc(state.name)}</h1><p>${esc(state.description)}</p></div>
+      <div class="top-actions"><button class="button soft" id="add-step">${icons.plus}<span>Etapa</span></button><button class="button primary" id="save">Salvar fluxo</button></div>
     </header>
     <div class="work-area">
       <section class="canvas-wrap" aria-label="Canvas do workflow">
@@ -113,38 +93,33 @@ function renderWorkflow(selected) {
       </section>
       <aside class="inspector">
         <section class="run-card">
-          <div class="run-top"><span class="run-orb">✳</span><span class="eyebrow">PRÓXIMO PASSO</span></div>
-          <h2>Leve este fluxo para o seu projeto</h2>
-          <p>Este protótipo organiza as etapas. A execução local com Codex ou Claude será conectada depois.</p>
-          <div class="command-label">ESTRUTURA DO FLUXO</div>
-          <div class="command">${state.steps.map((step, i) => `<span>${String(i + 1).padStart(2,'0')}</span> ${esc(step.title)}`).join('<br>')}</div>
-          <button class="button primary full" id="export">Preparar arquivo de workflow <span>↗</span></button>
-          <div class="integration-state"><span class="state-icon">i</span><span><strong>Modo protótipo</strong><br>Sem chamada a modelos ou serviços externos</span></div>
+          <span class="eyebrow">Resumo do workflow</span>
+          <h2>${state.steps.length}${state.steps.length===1?" etapa":" etapas"}</h2>
+          <div class="command">${state.steps.map((step,i)=>`<span>${String(i+1).padStart(2,"0")}</span> ${esc(step.title)}`).join('<br>')}</div>
+          <button class="button full" id="export">Exportar Markdown ↓</button>
+          <p>O arquivo descreve o fluxo. A execução por IA ainda não está disponível.</p>
         </section>
         <section class="edit-panel">
-          <div class="panel-heading"><div><span class="eyebrow">ETAPA SELECIONADA</span><h3>${selected ? esc(selected.title) : 'Nenhuma etapa'}</h3></div><button class="icon-button light" id="step-menu" aria-label="Opções da etapa">${icons.dots}</button></div>
+          <div class="panel-heading"><div><span class="eyebrow">ETAPA SELECIONADA</span><h3>${selected ? esc(selected.title) : 'Nenhuma etapa'}</h3></div></div>
           ${selected ? `<label class="field-label">Nome da etapa<input id="step-title" value="${esc(selected.title)}" /></label>
           <label class="field-label">Agente<select id="step-agent">${['pesquisador-ux','avaliador-ux','redator','estrategista-de-produto'].map(x => `<option ${selected.agent === x ? 'selected' : ''}>${x}</option>`).join('')}</select></label>
           <label class="field-label">Persona sintética<select id="step-persona"><option value="">Nenhuma</option>${['gestora-ocupada','analista-iniciante','cliente-cauteloso'].map(x => `<option ${selected.persona === x ? 'selected' : ''}>${x}</option>`).join('')}</select></label>
           <label class="field-label">Skill<select id="step-skill"><option value="">Nenhuma</option>${['analise-heuristica','sintese-de-pesquisa','roteiro-de-entrevista'].map(x => `<option ${selected.skill === x ? 'selected' : ''}>${x}</option>`).join('')}</select></label>
-          <p class="edit-hint">As alterações ficam neste navegador até você salvar o fluxo.</p>` : '<p class="empty-copy">Adicione uma etapa para começar a montar o fluxo.</p>'}
+          <button id="delete-step" class="remove" ${state.steps.length===1?"disabled":""}>Excluir etapa</button>` : '<p class="empty-copy">Adicione uma etapa para começar a montar o fluxo.</p>'}
         </section>
       </aside>
     </div>`
 }
 
 function nodeHTML(step, i) {
-  const total = state.steps.length
-  const positions = total <= 3
-    ? [[72, 80], [72, 295], [410, 188]]
-    : Array.from({ length: total }, (_, index) => index === total - 1
-      ? [410, 205]
-      : [72, 35 + (index * 350) / Math.max(1, total - 2)])
-  const [defaultX, defaultY] = positions[i] || [72, 35]
+  const rows = Math.max(1,state.steps.length-1)
+  const last = i === rows
+  const defaultX = last ? 356 : 0
+  const defaultY = last ? (rows-1)*102 : i*204
   const x = Number.isFinite(step.x) ? step.x : defaultX
   const y = Number.isFinite(step.y) ? step.y : defaultY
   return `<article class="node ${selectedId === step.id ? 'chosen' : ''}" data-node="${step.id}" style="--x:${x}px;--y:${y}px;--tone:var(--${step.tone || 'blue'})">
-    <button class="node-content" data-select="${step.id}"><strong>${esc(step.title)}</strong>
+    <button class="node-content" aria-pressed="${selectedId===step.id}" data-select="${step.id}"><small>ETAPA ${String(i+1).padStart(2,"0")}</small><strong>${esc(step.title)}</strong>
       ${step.agent ? `<span class="node-chip"><i class="dot ${step.tone || 'blue'}"></i>${esc(step.agent)}</span>` : ''}
       ${step.persona ? `<span class="node-chip"><i class="dot ${step.tone || 'purple'}"></i>${esc(step.persona)} ${step.role ? `<em>${esc(step.role)}</em>` : ''}</span>` : ''}
       ${step.skill ? `<span class="skill-chip">${esc(step.skill)}</span>` : ''}
@@ -153,23 +128,22 @@ function nodeHTML(step, i) {
 }
 
 function renderCollection() {
-  const items = collections[activeSection] || []
-  return `<header class="topbar collection-top"><div class="title-block"><span class="eyebrow lime">BIBLIOTECA</span><h1>${activeSection}</h1><p>Peças reutilizáveis para dar consistência ao seu trabalho de design e pesquisa.</p></div><button class="button primary" id="new-item-main">${icons.plus} Novo ${activeSection === 'Personas Sintéticas' ? 'perfil' : activeSection === 'Skills' ? 'skill' : 'agente'}</button></header>
-  <section class="collection-content"><div class="collection-intro"><div><span class="eyebrow">SUA BIBLIOTECA</span><h2>${items.length} ${activeSection.toLowerCase()} prontos para usar</h2></div><button class="button soft">Todos <span>⌄</span></button></div><div class="resource-grid">${items.map((item, i) => `<article class="resource-large"><span class="resource-symbol ${['mint','peach','blue'][i % 3]}">${activeSection === 'Skills' ? '✳' : activeSection === 'Agentes' ? '◉' : '◎'}</span><span class="resource-tag">${esc(item[2])}</span><h3>${esc(item[0])}</h3><p>${esc(item[1])}</p><div class="large-footer"><span>${activeSection === 'Skills' ? 'Usado em' : 'Incluído em'} <b>${item[3]} workflows</b></span><button class="icon-button light" aria-label="Abrir">${icons.arrow}</button></div></article>`).join('')}</div><div class="collection-note"><span>✳</span><p>Estas peças de demonstração mostram como sua biblioteca pode apoiar workflows consistentes. Edição completa entra na próxima etapa.</p></div></section>`
+  const items = collections[activeSection]
+  return `<header class="topbar"><div class="title-block"><span class="eyebrow">Oficina / Biblioteca</span>
+    <h1>${activeSection}</h1><p>Recursos de exemplo disponíveis no editor de etapas.</p></div></header>
+    <section class="resources">${items.map(([name,description,type],i)=>`
+      <article><small>0${i+1} / ${esc(type)}</small><h2>${esc(name)}</h2><p>${esc(description)}</p></article>
+    `).join('')}</section>`
 }
 
 function bindEvents() {
   document.querySelectorAll('[data-section]').forEach(button => button.addEventListener('click', () => { activeSection = button.dataset.section; render() }))
-  document.querySelectorAll('[data-select]').forEach(button => button.addEventListener('click', () => { selectedId = button.dataset.select; render() }))
+  document.querySelectorAll('[data-select]').forEach(button => button.addEventListener('click', () => { selectedId = button.dataset.select; render(); document.querySelector('.chosen button').focus({preventScroll:true}) }))
   document.querySelectorAll('.node').forEach(node => node.addEventListener('pointerdown', startNodeDrag))
-  document.querySelectorAll('[data-resource]').forEach(button => button.addEventListener('click', () => toast(`“${button.dataset.resource}” está disponível na biblioteca.`)))
   document.querySelector('#add-step')?.addEventListener('click', addStep)
   document.querySelector('#delete-step')?.addEventListener('click', deleteStep)
-  document.querySelector('#new-item')?.addEventListener('click', () => activeSection === 'Workflows' ? toast('Criação de workflow entra na próxima etapa.') : toast('Criação de recurso entra na próxima etapa.'))
-  document.querySelector('#new-item-main')?.addEventListener('click', () => toast('Criação de recurso entra na próxima etapa.'))
   document.querySelector('#save')?.addEventListener('click', () => { localStorage.setItem('oficina-workflow', JSON.stringify(state)); toast('Workflow salvo neste navegador.') })
   document.querySelector('#export')?.addEventListener('click', exportWorkflow)
-  document.querySelector('#step-menu')?.addEventListener('click', deleteStep)
   document.querySelector('#zoom-in')?.addEventListener('click', () => setZoom(Math.min(140, zoom + 10)))
   document.querySelector('#zoom-out')?.addEventListener('click', () => setZoom(Math.max(70, zoom - 10)))
   document.querySelector('#fit')?.addEventListener('click', () => setZoom(100))
@@ -177,7 +151,7 @@ function bindEvents() {
   document.querySelector('#step-agent')?.addEventListener('change', event => updateSelected('agent', event.target.value))
   document.querySelector('#step-persona')?.addEventListener('change', event => updateSelected('persona', event.target.value))
   document.querySelector('#step-skill')?.addEventListener('change', event => updateSelected('skill', event.target.value))
-  drawConnections()
+  if (document.querySelector('#canvas')) setZoom(zoom)
 }
 
 function addStep() {
@@ -189,6 +163,7 @@ function addStep() {
 
 function deleteStep() {
   if (state.steps.length <= 1) return toast('O workflow precisa ter ao menos uma etapa.')
+  if (!confirm("Excluir a etapa selecionada?")) return
   const at = state.steps.findIndex(step => step.id === selectedId)
   state.steps = state.steps.filter(step => step.id !== selectedId)
   selectedId = state.steps[Math.max(0, at - 1)]?.id || state.steps[0]?.id
@@ -199,17 +174,41 @@ function updateSelected(key, value) {
   const step = state.steps.find(item => item.id === selectedId)
   if (!step) return
   step[key] = value
+  if (key !== "title") {
+    const index = state.steps.indexOf(step)
+    const node = document.querySelector('.chosen')
+    const template = document.createElement('template')
+    template.innerHTML = nodeHTML(step,index)
+    node.querySelector('button').innerHTML = template.content.querySelector('button').innerHTML
+    setZoom(zoom)
+    return
+  }
   if (key === 'title') {
     document.querySelector(`.node[data-node="${selectedId}"] strong`).textContent = value
+    setZoom(zoom)
     document.querySelector('.panel-heading h3').textContent = value
     document.querySelector('.command').innerHTML = state.steps.map((item, i) => `<span>${String(i + 1).padStart(2,'0')}</span> ${esc(item.title)}`).join('<br>')
   }
 }
 
-function setZoom(value) { zoom = value; document.querySelector('#zoom-value').textContent = `${zoom}%`; const scale = `scale(${zoom / 100})`; document.querySelector('#node-layer').style.transform = scale; document.querySelector('#connections').style.transform = scale; drawConnections() }
+function setZoom(value) {
+  const canvas = document.querySelector('#canvas')
+  if (!canvas) return
+  zoom = value
+  const nodes = [...canvas.querySelectorAll('.node')]
+  const width = Math.max(...nodes.map(n=>n.offsetLeft+n.offsetWidth))
+  const height = Math.max(...nodes.map(n=>n.offsetTop+n.offsetHeight))
+  const scale = Math.min(1,(canvas.clientWidth-40)/width,(canvas.clientHeight-72)/height)*zoom/100
+  canvas.dataset.scale = scale
+  document.querySelector('#zoom-value').textContent = zoom+'%'
+  for(const layer of canvas.querySelectorAll('.connections,.node-layer')){
+    layer.style.transform = 'translate('+((canvas.clientWidth-width*scale)/2)+'px,'+((canvas.clientHeight-40-height*scale)/2)+'px) scale('+scale+')'
+  }
+  drawConnections()
+}
 
 function startNodeDrag(event) {
-  if (event.button !== 0) return
+  if (!event.isPrimary || event.button !== 0) return
   const node = event.currentTarget
   const step = state.steps.find(item => item.id === node.dataset.node)
   if (!step) return
@@ -218,16 +217,16 @@ function startNodeDrag(event) {
   const originX = parseFloat(node.style.getPropertyValue('--x'))
   const originY = parseFloat(node.style.getPropertyValue('--y'))
   let moved = false
-  node.setPointerCapture(event.pointerId)
+  node.querySelector("button").setPointerCapture(event.pointerId)
   const move = moveEvent => {
     const dx = moveEvent.clientX - startX
     const dy = moveEvent.clientY - startY
     if (!moved && Math.hypot(dx, dy) < 3) return
     moved = true
     const canvas = document.querySelector('#canvas')
-    const scale = zoom / 100
-    step.x = Math.max(8, Math.min(canvas.clientWidth - node.offsetWidth, originX + dx / scale))
-    step.y = Math.max(8, Math.min(canvas.clientHeight - node.offsetHeight, originY + dy / scale))
+    const scale = Number(canvas.dataset.scale)
+    step.x = Math.max(8, Math.min(canvas.clientWidth / scale - node.offsetWidth, originX + dx / scale))
+    step.y = Math.max(8, Math.min(canvas.clientHeight / scale - node.offsetHeight, originY + dy / scale))
     node.style.setProperty('--x', `${step.x}px`)
     node.style.setProperty('--y', `${step.y}px`)
     drawConnections()
@@ -274,5 +273,5 @@ function exportWorkflow() {
 let toastTimer
 function toast(message) { const el = document.querySelector('.toast'); if (!el) return; el.textContent = message; el.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('show'), 2600) }
 
-window.addEventListener('resize', drawConnections)
+window.addEventListener('resize', () => setZoom(zoom))
 render()
