@@ -1,0 +1,154 @@
+[data-slot=dialog-overlay] { background: #12151459 }
+.skill-dialog {
+  --pad: clamp(16px, 4vw, 30px);
+  width: min(780px, 96vw);
+  max-width: none;
+  max-height: 94dvh;
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  gap: 0;
+  border-radius: 18px;
+  overflow: hidden;
+  animation-timing-function: var(--ease);
+}
+.skill-dialog[data-state=closed] { animation-duration: 150ms }
+.skill-dialog header { padding: 22px calc(var(--pad) + 30px) 17px var(--pad) }
+.skill-dialog [data-slot=dialog-title] { margin: 0 0 4px; font-size: 24px; letter-spacing: -.035em; line-height: 1.25 }
+.skill-dialog [data-slot=dialog-close] { padding: 9px; border-radius: 9px; right: 16px }
+.skill-dialog form, .skill-dialog [data-slot=tabs] { display: flex; flex-direction: column; min-height: 0; gap: 0 }
+.skill-dialog:has([role=tablist],.agent-form) { height: min(94dvh, calc(476px + clamp(180px,26dvh,340px))) }
+.skill-dialog form, .skill-dialog [data-slot=tabs] { flex: 1 }
+.skill-dialog [role=tabpanel]:has(.skill-drop) { display: flex; flex-direction: column }
+.skill-dialog .skill-drop { flex: 1 }
+.skill-writing { display: flex; flex-direction: column; min-height: 100% }
+.skill-writing .skill-field { display: flex; flex-direction: column; flex: 1 }
+.skill-writing textarea { flex: 1 }
+.skill-dialog [data-slot=tabs-list] {
+  flex: none;
+  height: 42px;
+  width: auto;
+  margin: 0 var(--pad);
+  border-radius: 11px;
+  background: #eff2f0;
+  padding: 4px;
+}
+.skill-dialog [role=tab] { height: 100%; color: #525e58; font-weight: 550 }
+.skill-dialog [role=tab][aria-selected=true] { background: white; color: #161918; box-shadow: 0 1px 4px #1215141c }
+.skill-dialog [role=tab][aria-selected=true] svg { color: var(--blue) }
+.skill-dialog [role=tabpanel] { overflow: auto; padding: 18px var(--pad) 20px; overscroll-behavior: contain; outline-offset: -4px }
+.skill-dialog [role=tabpanel][hidden] { display: none }
+.skill-field + .skill-field { margin-top: 15px }
+.skill-field label, .skill-examples span { display: block; font-size: 14px; font-weight: 550; margin-bottom: 6px }
+.skill-field :is(input,textarea) { margin: 0; line-height: 1.5; padding: 9px 12px; min-height: 41px }
+.skill-field textarea { display: block; resize: vertical }
+.skill-field #skill-field-2 { min-height: clamp(180px,26dvh,340px) }
+.skill-writing #skill-field-2 { min-height: clamp(220px,34dvh,390px) }
+.skill-dialog [role=tabpanel] p { font-size: 13px; margin-top: 6px }
+.skill-dialog p[role=alert] { color: #ae302b }
+.skill-dialog footer { flex: none; gap: 9px; padding: 14px var(--pad); border-top: 1px solid var(--line) }
+.skill-dialog footer button { min-height: 40px }
+.skill-dialog footer [data-variant=ghost] { margin-right: auto }
+.skill-examples { display:flex; flex-wrap:wrap; gap:8px; margin-top: 20px }
+.skill-examples span { width:100%; margin-bottom:0 }
+.skill-drop {
+  border: 1.5px dashed #b6c2ba;
+  border-radius: 14px;
+  min-height: clamp(240px,40dvh,390px);
+  padding: 24px 14px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+.skill-drop .skill-mark { width: 44px; height: 44px; margin-bottom: 16px }
+.skill-drop button { margin: 18px 0 8px }
+.skill-drop[data-drag=true] { background: #eff6ff; border-color: var(--blue) }
+.skill-drop[data-drag=true] > * { pointer-events: none }
+.skill-file { display: flex; align-items: center; gap: 8px; background: #eff7f3; padding: 4px 12px; border-radius: 10px; margin-bottom: 14px; font-size: 14px }
+.skill-file span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis }
+.skill-file svg { color: #106547; flex: none }
+.skill-file button { margin-left:auto; padding:0 }
+@media(max-width:540px){
+  .skill-dialog [role=tab] svg { display:none }
+  .skill-dialog [role=tab] { font-size: 13px; padding-inline: 5px; flex: auto }
+  .skill-dialog footer button { padding-inline: 9px }
+  .skill-dialog footer { gap: 4px }
+  .skill-dialog header { padding-block: 16px 12px }
+  .skill-dialog [data-slot=dialog-title] { font-size: 21px }
+}
+@media(max-height:480px){
+  .skill-dialog header { padding-block: 10px }
+  .skill-dialog [data-slot=dialog-description] { display: none }
+  .skill-dialog footer { padding-block: 6px }
+}
+@media(max-width:540px){
+  .skill-dialog:has([role=tablist]) { height: min(94dvh, 744px) }
+  .skill-dialog .skill-field #skill-field-2 { min-height: 180px }
+}
+
+.skill-dialog [data-slot=tabs-content][role=group] {
+  overflow: auto;
+  padding: 18px var(--pad) 20px;
+  overscroll-behavior: contain;
+}
+.agent-form { display: grid; gap: 14px; grid-template-columns: minmax(0,1fr) }
+.agent-form .skill-field + .skill-field { margin: 0 }
+.agent-identity { display: grid; grid-template-columns: auto minmax(0,1fr); gap: 12px }
+.agent-identity > button { margin-top: 23px; height: 42px; padding: 4px 8px; gap: 6px }
+.agent-identity .agent-avatar, [data-slot=dropdown-menu-item] .agent-avatar {
+  width: 30px; height: 30px; font-size: 12px
+}
+.agent-form .skill-field #skill-field-2 { min-height: 104px }
+.agent-form .skill-field p { font-size: 13px; margin-top: 6px }
+.agent-skills label span { margin-left: 4px; font-size: 13px; color: #59635d; font-weight: 400 }
+.skill-finder { position: relative }
+.skill-finder svg { position: absolute; top: 12px; left: 12px; color: #59635d; pointer-events: none }
+.agent-skills #agent-skills { padding-left: 40px }
+#skill-options {
+  margin-top: 6px;
+  max-height: min(182px,30dvh);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--line);
+  padding: 4px;
+  border-radius: 11px;
+  box-shadow: 0 2px 8px #1215140d;
+}
+#skill-options:empty { display: none }
+#skill-options [role=option] {
+  display: flex; align-items: center; justify-content: space-between;
+  cursor: pointer; font-size: 14px; padding: 9px 10px; min-height: 38px;
+  border-radius: 7px; overflow-wrap: anywhere;
+}
+#skill-options [data-active=true] { background: #eff2f0 }
+#skill-options [aria-selected=true] { color: #1746b2; font-weight: 550 }
+#skill-options svg { flex: none; width: 16px }
+.agent-tags { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 9px }
+.agent-tags button {
+  max-width: 100%; height: auto; min-height: 32px; text-align: left;
+  white-space: normal; overflow-wrap: anywhere; color: #106547; background: #e1f8ef;
+}
+@media(max-width:540px), (pointer:coarse){
+  #skill-options [role=option], .agent-tags button { min-height: 44px }
+}
+@media(max-width:540px){
+  .agent-identity { gap: 8px }
+  .agent-identity > button { padding-inline: 6px }
+}
+
+#skill-options [role=option] { scroll-margin-block: 4px }
+html[data-keyboard] #skill-options [data-active=true] {
+  outline: 2px solid var(--blue);
+  outline-offset: -2px;
+}
+.agent-tags button { scroll-margin-block: 10px }
+@media(max-width:600px), (pointer:coarse) {
+  .agent-form .agent-identity > button, .agent-form .skill-field input,
+  .agent-form .agent-tags button, #skill-options [role=option] { min-height: 44px }
+}
+@media(forced-colors:active) {
+  #skill-options [data-active=true] { outline: 2px solid Highlight; outline-offset: -2px }
+  #skill-options [aria-selected=true] { text-decoration: underline }
+}

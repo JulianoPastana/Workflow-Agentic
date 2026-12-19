@@ -1,0 +1,122 @@
+# PRD — Oficina: Projetos e workflows no Codex
+
+**Atualizado:** 19 de dezembro de 2026
+**Status:** implementação em andamento; teste de execução no Codex pendente
+**Produto:** Oficina — Workflow Studio
+
+## 1. Resumo
+
+A Oficina ajuda designers e pesquisadores a guardar e reutilizar times de IA montados visualmente. O usuário organiza Skills, Agentes, Personas Sintéticas e Workflows. Para usar um fluxo num projeto real, vincula a pasta local, instala o workflow e o invoca no Codex com um briefing.
+
+Esta entrega foca em Projetos: importar skills já existentes no Codex, vincular pastas locais e escolher workflows para instalar em cada projeto. O primeiro teste usa `emil-design-eng` e o projeto do portfólio de Juliano.
+
+## 2. Problema e objetivos
+
+Hoje, cada validação pode exigir reescrever prompts, repetir contexto, coordenar papéis manualmente e juntar entregas. Isso consome tempo e produz resultados inconsistentes.
+
+Objetivos:
+
+- Reutilizar métodos, papéis, personas e etapas entre projetos.
+- Levar os workflows para a pasta do projeto em que o Codex será usado.
+- Preservar o controle do designer: resultados sintéticos são hipóteses, e as decisões e validações com pessoas reais continuam com o usuário.
+- Dar suporte primeiro ao Codex, que é o ambiente mais usado pelo usuário; manter a estrutura extensível a outros agentes, como Claude.
+
+## 3. Conceitos do produto
+
+- **Skill:** método ou instrução reutilizável, por exemplo análise heurística ou síntese de pesquisa.
+- **Agente:** papel de trabalho, como pesquisador UX, avaliador de usabilidade ou redator.
+- **Persona Sintética:** perfil simulado com objetivos, dores e contexto. Sua saída não é pesquisa real.
+- **Workflow:** sequência conectada de etapas. Cada etapa pode selecionar agente, skill, persona, uso da persona e entregas de etapas anteriores.
+- **Projeto:** pasta local que recebe um ou mais workflows para uso com um agente de código.
+
+## 4. Usuário e cenário principal
+
+**Usuário principal:** product designer ou UX researcher que já trabalha com projetos locais, skills do Codex e ferramentas como Figma.
+
+**Cenário:** Juliano importa `emil-design-eng` da sua biblioteca de skills, monta `revisao-portfolio` com uma etapa de revisão de interface e outra de síntese, vincula a pasta do portfólio, instala o workflow e o executa no Codex com um briefing. O Codex deve criar relatórios por etapa no projeto.
+
+## 5. Requisitos funcionais
+
+### 5.1 Biblioteca de skills
+
+- Importar arquivos `SKILL.md` locais e extrair `name`, `description` e instruções do frontmatter.
+- Validar metadados obrigatórios; informar arquivos inválidos e nomes duplicados sem interromper o restante da importação.
+- Permitir revisar e selecionar quais skills entram na biblioteca.
+- Tratar dependências e referências a arquivos auxiliares de forma explícita. Importar apenas o Markdown pode deixar scripts, imagens ou recursos externos ausentes.
+
+### 5.2 Agentes, personas e workflows
+
+- Cadastrar e editar agentes com nome, papel e orientação de trabalho.
+- Cadastrar e editar personas sintéticas com perfil, objetivos, dores e forma de falar.
+- Criar workflows com objetivo, etapas conectadas e ordem/dependências claras.
+- Em cada etapa, selecionar agente e skill; opcionalmente selecionar persona e definir se ela simula uma interação ou fornece contexto.
+- Encaminhar para uma etapa as entregas das etapas anteriores selecionadas.
+- Bloquear a exportação de etapas sem os dados obrigatórios e explicar como corrigir.
+
+### 5.3 Projetos e instalação
+
+- Vincular a raiz de uma pasta local e manter múltiplos projetos.
+- Persistir referências e estado de instalação no navegador, solicitar novamente a permissão de acesso quando necessário e permitir desvincular sem apagar arquivos do projeto.
+- Importar skills da biblioteca do Codex, incluindo `.agents/skills` e `.codex/skills`.
+- Selecionar workflows por projeto e instalá-los/atualizá-los em `.agents/skills/<slug>/SKILL.md`.
+- Detectar nomes de destino inválidos ou repetidos.
+- Não sobrescrever silenciosamente arquivos que foram alterados fora da Oficina; mostrar o conflito e manter o conteúdo existente.
+- Instalar ou empacotar também as skills usadas como dependências pelo workflow para que o Codex consiga resolvê-las no projeto.
+- Informar onde o arquivo foi instalado e como invocar o workflow no Codex.
+
+### 5.4 Execução
+
+- O Codex recebe o briefing e executa as instruções do workflow instalado no contexto do projeto.
+- Cada etapa deve produzir uma entrega em `resultados/<slug-do-workflow>/etapa-N.md`, sem substituir trabalhos anteriores.
+- O workflow deve pedir briefing, links e materiais necessários quando estiverem ausentes, indicar incertezas e não inventar evidências.
+- Personas sintéticas devem ser rotuladas como simulações/hipóteses, não como participantes ou resultados de pesquisa real.
+- A Oficina gera e instala as instruções; não executa modelos nem sincroniza os resultados automaticamente.
+
+## 6. Integrações e limites
+
+- **Codex:** prioridade do MVP. O workflow exportado deve funcionar como skill local invocável pelo nome, acompanhado de briefing.
+- **Figma:** workflows podem orientar revisão de frames por meio de skills/MCP disponíveis no ambiente do agente. A Oficina não deve alegar acesso ao Figma quando o conector não estiver autorizado; permitir informar link e anexar captura como alternativa.
+- **Claude/outros agentes:** manter o modelo de dados desacoplado do executor. Não considerar execução multiagente da Oficina já implementada.
+
+## 7. Critérios de aceite
+
+1. Um `SKILL.md` válido é importado com nome, descrição e conteúdo; um inválido é reportado com motivo.
+2. O usuário cria um workflow de pelo menos duas etapas, seleciona skills/agentes e conecta a saída da primeira à segunda.
+3. O usuário vincula dois projetos sem confundir seus workflows instalados.
+4. Instalar um workflow cria o arquivo no caminho esperado e o Codex consegue descobrir tanto o workflow quanto suas dependências.
+5. Reinstalar uma versão inalterada não altera o arquivo; conflitos com mudanças externas são preservados e informados.
+6. Ao invocar o workflow com briefing, o agente gera um relatório por etapa, usa evidências disponíveis e marca limitações.
+7. Desvincular um projeto não apaga arquivos instalados.
+
+## 8. Fora de escopo desta entrega
+
+- Executar modelos ou coordenar agentes diretamente pela Oficina.
+- Sincronizar resultados de volta para a Oficina.
+- Tratar personas sintéticas como substitutas de pesquisa com pessoas reais.
+- Publicar ou alterar o projeto do portfólio.
+- Integração direta e automática com Figma sem MCP/permissão configurados.
+
+## 9. Estado atual e evidências
+
+- Repositório da Oficina: `C:\Users\User\Desktop\Workflow - Agentic`, branch `dev` acompanhando `origin/dev`.
+- Há alterações locais não commitadas em `README.md`, `package.json`, `package-lock.json`, `src/main.js`, `src/style.css` e o novo `src/projects.js`.
+- `src/projects.js` implementa importação de Markdown, validação YAML, vínculo por File System Access API, persistência de handles no IndexedDB, seleção de workflows e proteção contra sobrescrita de arquivos divergentes.
+- A origem local do browser usada no teste não expôs `showDirectoryPicker`; a seleção direta de pasta ficou desativada. A skill foi importada por arquivo e o workflow foi instalado manualmente no projeto do portfólio.
+- Workflow criado no Studio: `revisao-portfolio`, com etapa `Revisar interface do portfólio` (`product-designer` + `emil-design-eng`) e etapa `Sintetizar e priorizar recomendações` (`redator` + `sintese-de-pesquisa`) recebendo a etapa anterior.
+- Projeto de destino: `C:\Users\User\Desktop\Portfolio - Juliano`.
+- Foram colocados no projeto `.agents/skills/revisao-portfolio/SKILL.md` e `.agents/skills/emil-design-eng/SKILL.md`; a cópia de `emil-design-eng` foi conferida por hash com o arquivo original em `C:\Users\User\.agents\skills\emil-design-eng\SKILL.md`.
+- `npm run build` do Workflow Studio passou (Vite: 79 módulos). `git diff --check` passou após remover linhas vazias finais; Git ainda emite avisos de conversão LF/CRLF.
+- O Codex CLI `0.167.2` iniciou a tentativa, mas o executor do Windows falhou com `registered Core launch requires an installed app` antes de ler o projeto ou produzir relatórios. Nenhum arquivo de resultado foi criado e o teste end-to-end continua pendente.
+- Nada foi commitado ou enviado ao GitHub nesta etapa.
+
+## 10. Próximos passos
+
+1. Abrir `C:\Users\User\Desktop\Portfolio - Juliano` no Codex Desktop e invocar `$revisao-portfolio` com um briefing explícito para revisar a homepage, usando `AGENT_CONTEXT.md` como contexto.
+2. Confirmar que o Codex descobre ambas as skills e cria `resultados/revisao-portfolio/etapa-1.md` e `etapa-2.md`.
+3. Se a descoberta depender de uma segunda skill separada, atualizar o instalador de projetos para instalar automaticamente as dependências selecionadas do workflow, com detecção de conflitos.
+4. Corrigir a experiência de importação de diretórios: a interface de fallback atual aceita arquivos Markdown selecionados, mas não substitui seleção/varredura de uma pasta inteira de skills.
+5. Revalidar instalação, atualização, conflito, múltiplos projetos e o build. Não declarar o teste no Codex aprovado antes da execução real.
+
+## 11. Instrução de continuidade
+
+Comece lendo este PRD, `README.md`, `AGENT_CONTEXT.md` do portfólio e o estado do Git nos repositórios envolvidos. Continue na branch `dev` da Oficina. Preserve as alterações locais existentes; não faça commit/push ou publicação sem instrução aplicável. O próximo resultado a buscar é concluir o teste real do workflow no Codex e, em seguida, corrigir os gaps de dependências e importação identificados.
