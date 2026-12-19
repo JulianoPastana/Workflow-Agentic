@@ -1,0 +1,101 @@
+@layer theme, base, components, utilities;
+@import "tailwindcss/theme.css" layer(theme);
+@import "./style.css" layer(base);
+@import "tailwindcss/utilities.css" layer(utilities);
+@import "tw-animate-css";
+@custom-variant dark (&:where(.dark, .dark *));
+@theme inline {
+  --color-primary: var(--blue);
+  --color-primary-foreground: white;
+  --color-background: white;
+  --color-foreground: #161918;
+  --color-popover: white;
+  --color-popover-foreground: #161918;
+  --color-muted: #f4f6f5;
+  --color-muted-foreground: #59635d;
+  --color-secondary: #eff4f1;
+  --color-secondary-foreground: #161918;
+  --color-accent: #eff4f1;
+  --color-accent-foreground: #121514;
+  --color-destructive: #ae302b;
+  --color-input: #cdd6d0;
+  --color-border: var(--line);
+  --color-ring: var(--blue);
+  --radius-md: 9px;
+  --text-sm: 14px;
+}
+@layer base {
+  [data-slot], [data-radix-popper-content-wrapper] * { border: 0 solid var(--line) }
+  [data-slot] { font-family: inherit }
+  [data-slot] svg { display: block }
+  [data-slot=button] { font-weight: 550 }
+  [data-slot=sheet-close], [data-slot=sheet-content] > button { padding: 8px }
+  [data-slot=sheet-content] :is(h2,p), [data-slot=alert-dialog-content] :is(h2,p) { margin: 0 }
+  [data-slot=dropdown-menu-item] { cursor: pointer }
+  [data-slot=dropdown-menu-item] svg { margin: 0 }
+  [data-slot=native-select], [data-slot=input] { margin: 0 }
+  dialog [data-slot=input] { margin-top: 5px }
+  /* Shared treatment for controls outside React, including project pickers. */
+  :is(input:not([type]), select, textarea):not([data-slot]) {
+    @apply rounded-md border-input bg-background shadow-xs text-sm px-3 py-2;
+    min-height: 40px;
+  }
+  :is(input:not([type]), select, textarea):not([data-slot]):focus-visible {
+    @apply outline-none border-ring ring-[3px] ring-ring/20;
+  }
+  .button { @apply rounded-md justify-center h-10 text-sm px-4 py-2 }
+  .button.soft { @apply shadow-xs bg-background }
+  input[type=checkbox] { accent-color: var(--blue); width: 16px; height: 16px }
+}
+[data-slot=sheet-content], [data-slot=sheet-overlay] { animation-timing-function: var(--ease) }
+[data-slot=sheet-overlay], [data-slot=alert-dialog-overlay] { background: #12151455 }
+[data-slot=dropdown-menu-content] { min-width: 175px; padding: 5px; border-radius: 12px }
+[data-slot=dropdown-menu-item] { padding: 9px 10px; border-radius: 7px }
+[data-slot=button]:focus-visible { transition: none }
+@media(prefers-reduced-motion:reduce) {
+  [data-slot] { animation: none !important; transition: none !important }
+}
+html[data-keyboard] [data-slot] { animation: none !important; transition: none !important }
+[data-skip-entry][data-state=open] { animation: none !important }
+.field-label [data-slot=native-select-wrapper] { width: 100%; margin-top: 5px }
+.field-label [data-slot=input] { margin-top: 5px }
+.switch [data-slot=native-select-wrapper] { max-width: 48% }
+.switch [data-slot=native-select] { max-width: 100%; width: 100% }
+dialog [data-slot=button] { height: 40px }
+dialog [data-slot=textarea] { line-height: 1.5 }
+[data-slot=button][data-size=lg] { height: 40px }
+@media(max-width:600px){
+  [data-slot=input], [data-slot=textarea], [data-slot=native-select] { font-size: 16px }
+}
+
+[data-slot=select-trigger] { height: 40px; background: white; text-align: left }
+[data-slot=select-trigger]:focus-visible {
+  border-color: var(--blue);
+  box-shadow: 0 0 0 3px #245bdb25;
+}
+[data-slot=select-value] { display: block; overflow: hidden; text-overflow: ellipsis; min-width: 0 }
+[data-slot=select-content] {
+  background: white;
+  border-radius: 12px;
+  max-width: calc(100vw - 20px);
+  box-shadow: 0 2px 4px #12151412, 0 5px 14px #1215140d;
+  animation-duration: 150ms;
+  animation-timing-function: var(--ease);
+}
+[data-slot=select-item] {
+  min-height: 31px;
+  padding: 6px 32px 6px 9px;
+  border-radius: 7px;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+  line-height: 1.35;
+  outline: none;
+}
+[data-slot=select-item][data-highlighted] { background: #f2f3f2; color: #121514 }
+[data-slot=select-item-indicator] svg { color: #121514 }
+#stage-fields [role=combobox] { width: 100%; margin-top: 5px }
+#switch, #project-picker { max-width: min(100%,460px) }
+#project-picker [role=combobox] { max-width: 100% }
+@media(pointer:coarse), (max-width:600px){
+  [data-slot=select-item], [data-slot=select-trigger] { min-height: 44px }
+}

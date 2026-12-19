@@ -1,6 +1,15 @@
-import './style.css'
+import {openLibrary,entity,resourceFields,editorValues,resourceTable} from './storage.js'
+import {migrateProjects} from './projectStorage.js'
+import { buttonVariants } from './components/ui/button.jsx'
+import { mountWorkflowControls } from './workflowControls.jsx'
+import { openResourceEditor } from './SkillEditor.jsx'
+import { projects } from './projects.js'
+import './theme.css'
+import { mountEditor } from './editor.jsx'
+import { mountLibrary, clearSearch } from './skills.js'
 
 const icons = {
+  folder:'<svg viewBox="0 0 24 24"><path d="M3 6q0-2 2-2h5l3 3h6q2 0 2 2v9q0 2-2 2H5q-2 0-2-2Z"/></svg>',
   skills: '<svg viewBox="0 0 24 24"><path d="M12 3.5 14.4 9l5.9.5-4.5 3.9 1.4 5.7L12 16l-5.2 3.1 1.4-5.7-4.5-3.9L9.6 9 12 3.5Z"/></svg>',
   agents: '<svg viewBox="0 0 24 24"><rect x="4" y="7" width="16" height="12" rx="3"/><path d="M9 12h.01M15 12h.01M9 16h6M12 4v3"/></svg>',
   personas: '<svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3.5 19a5.5 5.5 0 0 1 11 0M16 5a3 3 0 0 1 0 6m1.5 3.5a5 5 0 0 1 3 4.5"/></svg>',
@@ -38,21 +47,68 @@ const collections = {
   ]
 }
 
-let state = loadWorkflow()
+const types = {
+  agent: ['Agentes','Agente','Quem faz o trabalho? Defina o papel, as responsabilidades e os limites.','Papel e responsabilidades','Critérios e limites'],
+  skill: ['Skills','Skill','Como fazer? Descreva um método que diferentes agentes podem aplicar.','Quando usar','Passos e formato da entrega'],
+  persona: ['Personas Sintéticas','Persona','Para quem? Use perfis fictícios para explorar hipóteses de pesquisa.','Perfil e contexto','Objetivos, dores e jeito de falar']
+}
+const methods = [
+  'Descreva cada problema, a heurística afetada, a evidência, a gravidade de 0 a 4 e uma correção.',
+  'Agrupe achados por tema. Separe evidências, simulações e lacunas. Priorize ações por impacto.',
+  'Formule perguntas abertas sobre situações recentes. Inclua perguntas de aprofundamento sem sugerir respostas.'
+]
+collections.Skills.forEach((item,i)=>item[2]=methods[i])
+collections.Skills.push(['revisao-figma','Revisar um frame antes do handoff','Solicite o link do frame e o objetivo da tela. Com acesso ao Figma, inspecione o frame e seus componentes. Sem acesso, peça uma captura. Compare hierarquia, estados, tokens e espaçamento com o design system disponível. Liste divergências por componente e marque o que não foi possível verificar.'])
+collections.Agentes.push(['product-designer','Revisa fluxos de interface e decisões de interação.','Justifique cada mudança com o objetivo da tarefa e registre dúvidas para desenvolvimento.'])
+collections.Agentes.forEach(item=>item[2]+='. Identifique incertezas e não invente evidências.')
+collections['Personas Sintéticas'].forEach((item,i)=>item[2]+=['. Evita etapas demoradas e fala de forma direta.','. Teme erros e pede exemplos em linguagem simples.','. Evita custos inesperados e faz perguntas detalhadas.'][i])
+let saved
+try {
+  saved=openLibrary(localStorage,collections,seed)
+} catch(error){
+  document.querySelector('#app').textContent='Não foi possível abrir a biblioteca. Os dados anteriores foram preservados. Não limpe os dados do site. '+error.message
+  throw error
+}
+const library=saved.library
+let state=saved.current
+let others=saved.others
 let activeSection = 'Workflows'
 let selectedId = state.steps[0]?.id
 let zoom = 100
-
-function loadWorkflow() {
-  try { return JSON.parse(localStorage.getItem('oficina-workflow')) || structuredClone(seed) }
-  catch { return structuredClone(seed) }
+function persist(){
+  try { saved.save({library,current:state,others}); return true }
+  catch(error){
+    toast(error.message.startsWith('Outra aba')?error.message:'Não foi possível salvar. Alterações apenas nesta aba.')
+    return false
+  }
 }
-
+const list=key=>library[resourceTable(key)]
+const resource=(key,id)=>list(key).find(row=>row.id===id)
+const linkedName=(step,key)=>resource(key,step[key+'_id'])?.name ?? step.unresolved?.[key] ?? ''
+function validStep(step){
+  return step.title.trim() && step.agent_id && Object.keys(types).every(key=>
+    !step.unresolved?.[key] && (!step[key+'_id'] || resource(key,step[key+'_id'])))
+}
 function esc(value = '') {
   return String(value).replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char])
 }
 
-function render() {
+let unmountControls
+document.addEventListener('keydown',()=>document.documentElement.setAttribute('data-keyboard',''),true)
+document.addEventListener('pointerdown',()=>{
+  if(!document.documentElement.hasAttribute('data-keyboard')) return
+  // Switching input devices must not replay a mounted Radix popup's entrance.
+  document.querySelectorAll('[data-slot][data-state="open"]').forEach(el=>{
+    el.setAttribute('data-skip-entry','')
+  })
+  document.documentElement.removeAttribute('data-keyboard')
+},true)
+function render(focusName) {
+  unmountControls?.()
+  unmountControls=undefined
+  state.steps.forEach((step,i)=>{
+    step.after ??= i===state.steps.length-1 ? state.steps.slice(0,i).map(s=>s.id) : []
+  })
   const selected = state.steps.find(step => step.id === selectedId) || state.steps[0]
   selectedId = selected?.id
   document.querySelector('#app').innerHTML = `
@@ -60,8 +116,8 @@ function render() {
       <nav class="rail" aria-label="Navegação principal">
         <img class="signature" src="/brand.svg" alt="pastana.design">
         <div class="rail-links">
-          ${Object.entries({ Skills: 'skills', Agentes: 'agents', 'Personas Sintéticas': 'personas', Workflows: 'workflows' }).map(([label, icon]) => `
-            <button class="rail-link ${activeSection === label ? 'active' : ''}" data-section="${label}" aria-label="${label}">
+          ${Object.entries({ Skills: 'skills', Agentes: 'agents', 'Personas Sintéticas': 'personas', Workflows: 'workflows', Projetos:'folder' }).map(([label, icon]) => `
+            <button class="rail-link ${activeSection === label ? 'active' : ''}" data-section="${label}" aria-label="${label}" ${activeSection===label?'aria-current="page"':''}>
               ${icons[icon]}<span>${label === 'Personas Sintéticas' ? 'Personas' : label}</span>
             </button>`).join('')}
         </div>
@@ -69,18 +125,32 @@ function render() {
       </nav>
 
       <main class="main-area">
-        ${activeSection === 'Workflows' ? renderWorkflow(selected) : renderCollection()}
+        ${activeSection === 'Workflows' ? renderWorkflow(selected) : activeSection==="Projetos" ? '<div id="projects"></div>' : renderCollection()}
       </main>
     </div>
     <div class="toast" role="status" aria-live="polite"></div>`
+  if(activeSection==='Workflows') unmountControls=mountWorkflowControls({flows:[state,...others],step:selected,types,list,resource,updateSelected,switchFlow})
   bindEvents()
+  if(activeSection==='Skills' || activeSection==='Agentes'){
+    const kind=activeSection==='Skills'?'skill':'agent'
+    unmountControls=mountLibrary(document.querySelector('.skills-library'),{kind,records:list(kind),usage,edit,remove:removeResource,resource,focusName,agentsUsing})
+  }
+  if(activeSection==='Projetos'){
+    const controller=new AbortController()
+    unmountControls=()=>controller.abort()
+    projects(document.querySelector('#projects'),{
+      signal:controller.signal,flows:[state,...others],library,slug,compile,esc,persist,
+      valid:f=>f.steps.every(validStep)
+    }).catch(error=>{ if(!controller.signal.aborted) toast(error.message) })
+  }
 }
 
 function renderWorkflow(selected) {
   return `
+    <div class="switch" id="flow-picker"></div>
     <header class="topbar">
       <div class="title-block"><span class="eyebrow lime">Oficina / Workflow</span><h1>${esc(state.name)}</h1><p>${esc(state.description)}</p></div>
-      <div class="top-actions"><button class="button soft" id="add-step">${icons.plus}<span>Etapa</span></button><button class="button primary" id="save">Salvar fluxo</button></div>
+      <div class="top-actions" id="flow-actions"></div>
     </header>
     <div class="work-area">
       <section class="canvas-wrap" aria-label="Canvas do workflow">
@@ -96,15 +166,13 @@ function renderWorkflow(selected) {
           <span class="eyebrow">Resumo do workflow</span>
           <h2>${state.steps.length}${state.steps.length===1?" etapa":" etapas"}</h2>
           <div class="command">${state.steps.map((step,i)=>`<span>${String(i+1).padStart(2,"0")}</span> ${esc(step.title)}`).join('<br>')}</div>
-          <button class="button full" id="export">Exportar Markdown ↓</button>
-          <p>O arquivo descreve o fluxo. A execução por IA ainda não está disponível.</p>
+          <button class="button full ${buttonVariants({variant:'secondary',size:'lg'})}" id="export">Baixar skill do Codex ↓</button>
+          <p>Salve SKILL.md em .agents/skills/${slug()}/ no projeto. Execute no Codex com ${slug()} e um briefing.</p>
         </section>
         <section class="edit-panel">
           <div class="panel-heading"><div><span class="eyebrow">ETAPA SELECIONADA</span><h3>${selected ? esc(selected.title) : 'Nenhuma etapa'}</h3></div></div>
-          ${selected ? `<label class="field-label">Nome da etapa<input id="step-title" value="${esc(selected.title)}" /></label>
-          <label class="field-label">Agente<select id="step-agent">${['pesquisador-ux','avaliador-ux','redator','estrategista-de-produto'].map(x => `<option ${selected.agent === x ? 'selected' : ''}>${x}</option>`).join('')}</select></label>
-          <label class="field-label">Persona sintética<select id="step-persona"><option value="">Nenhuma</option>${['gestora-ocupada','analista-iniciante','cliente-cauteloso'].map(x => `<option ${selected.persona === x ? 'selected' : ''}>${x}</option>`).join('')}</select></label>
-          <label class="field-label">Skill<select id="step-skill"><option value="">Nenhuma</option>${['analise-heuristica','sintese-de-pesquisa','roteiro-de-entrevista'].map(x => `<option ${selected.skill === x ? 'selected' : ''}>${x}</option>`).join('')}</select></label>
+          ${selected ? `<div id="stage-fields"></div>
+          <fieldset><legend>Receber resultados de</legend>${state.steps.slice(0,state.steps.indexOf(selected)).map((s,i)=>`<label><input type="checkbox" data-after="${s.id}" ${selected.after.includes(s.id)?'checked':''}> ${i+1}. ${esc(s.title)}</label>`).join('')||'Primeira etapa'}<p>Sem seleção, usa apenas o briefing.</p></fieldset>
           <button id="delete-step" class="remove" ${state.steps.length===1?"disabled":""}>Excluir etapa</button>` : '<p class="empty-copy">Adicione uma etapa para começar a montar o fluxo.</p>'}
         </section>
       </aside>
@@ -112,51 +180,163 @@ function renderWorkflow(selected) {
 }
 
 function nodeHTML(step, i) {
-  const rows = Math.max(1,state.steps.length-1)
-  const last = i === rows
-  const defaultX = last ? 356 : 0
-  const defaultY = last ? (rows-1)*102 : i*204
+  const levels = new Map()
+  for(const s of state.steps) levels.set(s.id,Math.max(0,...s.after.map(id=>levels.get(id)+1)))
+  const level=levels.get(step.id)
+  const peers=state.steps.filter(s=>levels.get(s.id)===level)
+  const defaultX=level*336
+  const defaultY=peers.indexOf(step)*240 + (peers.length===1 && level && state.steps.length>2?120:0)
   const x = Number.isFinite(step.x) ? step.x : defaultX
   const y = Number.isFinite(step.y) ? step.y : defaultY
   return `<article class="node ${selectedId === step.id ? 'chosen' : ''}" data-node="${step.id}" style="--x:${x}px;--y:${y}px;--tone:var(--${step.tone || 'blue'})">
     <button class="node-content" aria-pressed="${selectedId===step.id}" data-select="${step.id}"><small>ETAPA ${String(i+1).padStart(2,"0")}</small><strong>${esc(step.title)}</strong>
-      ${step.agent ? `<span class="node-chip"><i class="dot ${step.tone || 'blue'}"></i>${esc(step.agent)}</span>` : ''}
-      ${step.persona ? `<span class="node-chip"><i class="dot ${step.tone || 'purple'}"></i>${esc(step.persona)} ${step.role ? `<em>${esc(step.role)}</em>` : ''}</span>` : ''}
-      ${step.skill ? `<span class="skill-chip">${esc(step.skill)}</span>` : ''}
+      ${linkedName(step,'agent') ? `<span class="node-chip"><i class="dot ${step.tone || 'blue'}"></i>${esc(linkedName(step,'agent'))}</span>` : ''}
+      ${linkedName(step,'persona') ? `<span class="node-chip"><i class="dot ${step.tone || 'purple'}"></i>${esc(linkedName(step,'persona'))} ${step.role ? `<em>${esc(step.role)}</em>` : ''}</span>` : ''}
+      ${linkedName(step,'skill') ? `<span class="skill-chip">${esc(linkedName(step,'skill'))}</span>` : ''}
     </button><span class="port input"></span><span class="port output"></span>
   </article>`
 }
 
-function renderCollection() {
-  const items = collections[activeSection]
-  return `<header class="topbar"><div class="title-block"><span class="eyebrow">Oficina / Biblioteca</span>
-    <h1>${activeSection}</h1><p>Recursos de exemplo disponíveis no editor de etapas.</p></div></header>
-    <section class="resources">${items.map(([name,description,type],i)=>`
-      <article><small>0${i+1} / ${esc(type)}</small><h2>${esc(name)}</h2><p>${esc(description)}</p></article>
-    `).join('')}</section>`
+function renderCollection(){
+  if(activeSection==='Agentes') return '<div class="skills-library agents-library"></div>'
+  if(activeSection==='Skills') return '<div class="skills-library"></div>'
+  const key = Object.keys(types).find(k=>types[k][0]===activeSection)
+  const [,label,help] = types[key]
+  return `<header class="topbar"><div><h1>${activeSection}</h1><p>${help}</p></div>
+    <button class="button primary ${buttonVariants({size:'lg'})}" data-create="${key}">Criar ${label.toLowerCase()}</button></header>
+    <section class="resources">${list(key).map(({id,name,description:desc,instructions:details},i)=>`
+    <article><small>${usage(key,id).length} fluxo(s)</small><h2>${esc(name)}</h2><p>${esc(desc)}</p>
+    <details><summary>${types[key][4]}</summary>${esc(details)}</details>
+    <button class="button soft ${buttonVariants({variant:'outline',size:'lg'})}" data-edit="${key}" data-index="${i}">Editar</button></article>`).join('')}</section>`
+}
+function usage(key,id){
+  return [state,...others].filter(f=>f.steps.some(s=>s[key+'_id']===id))
+}
+function agentsUsing(id){
+  return library.agents.filter(agent=>agent.skill_ids?.includes(id))
+}
+function removeResource(kind,id,next){
+  const rows=list(kind)
+  const index=rows.findIndex(item=>item.id===id)
+  if(index<0 || usage(kind,id).length || (kind==='skill' && agentsUsing(id).length)) return
+  const [item]=rows.splice(index,1)
+  if(!persist()){
+    rows.splice(index,0,item)
+    toast(kind==='agent'?'Não foi possível excluir o agente.':'Não foi possível excluir a skill.')
+    return
+  }
+  render(next ?? '')
+  toast(kind==='agent'?'Agente excluído.':'Skill excluída.')
+}
+
+function edit(key,index,{importFile=false,duplicate=false,origin,initial:prefill}={}){
+  const flow = key==='flow'
+  const [,label,help,...labels] = flow ? ['', 'Workflow','Cada fluxo pode ser reutilizado com um novo briefing.','Objetivo'] : types[key]
+  const original=flow || duplicate ? null : list(key)[index]
+  const old = flow ? (index===0?[state.name,state.description]:null) : original?editorValues(original):null
+  const names=flow ? [...others,...(old?[]:[state])].map(f=>f.name) : list(key).filter(r=>r!==original).map(r=>r.name)
+  function save(values,configuration){
+    const name=values[0]
+    if(flow){
+      if(!old){
+        others.push(state)
+        state=entity({steps:[entity({title:'Primeira etapa',agent_id:null,skill_id:null,persona_id:null,after:[]})]})
+        selectedId=state.steps[0].id
+      }
+      state.name=name
+      state.description=values[1]
+    } else if(old){
+      Object.assign(original,resourceFields(values),configuration)
+    } else {
+      const row=entity({...resourceFields(values),...configuration})
+      list(key).push(row)
+      if(activeSection==='Workflows'){
+        const step=state.steps.find(s=>s.id===selectedId)
+        step[key+'_id']=row.id
+        if(step.unresolved) delete step.unresolved[key]
+      }
+    }
+    if(!old) clearSearch(key)
+    render(name)
+    if(persist()){
+      const status=key==='skill' ? (old?'Skill atualizada':'Skill criada')
+        : key==='agent' ? (old?'Agente atualizado':'Agente criado') : ''
+      toast(status?status+' · '+name:'Salvo neste navegador.',!!status)
+    }
+  }
+  let initial=prefill??old??['','','']
+  if(duplicate){
+    const [name,description,body]=editorValues(list(key)[index])
+    const taken=new Set(names.map(n=>n.toLowerCase()))
+    let copy,number=1
+    do {
+      const suffix=number===1?' (cópia)':' (cópia '+number+')'
+      copy=name.slice(0,60-suffix.length)+suffix
+      number++
+    } while(taken.has(copy.toLowerCase()))
+    initial=[copy,description,body]
+  }
+  if(key==='skill'||key==='agent') return openResourceEditor({
+    old,initial,names,importFile,save,origin,duplicate,agent:key==='agent',
+    skills:library.skills,source:list(key)[index]
+  })
+  const dialog = document.createElement('dialog')
+  document.body.append(dialog)
+  mountEditor(dialog,{old,label,help,labels,initial,duplicate})
+  dialog.addEventListener('close',()=>origin?.focus({preventScroll:true}),{once:true})
+  dialog.querySelector('form').onsubmit=e=>{
+    e.preventDefault()
+    const values=[...dialog.querySelectorAll('input,textarea')].map(el=>el.value.trim())
+    const error=values.includes('')?'Preencha todos os campos.':names.some(n=>n.toLowerCase()===values[0].toLowerCase())?'Esse nome já existe. Escolha outro.':''
+    if(error){dialog.querySelector('[role=alert]').textContent=error;return}
+    dialog.close()
+    save(values)
+  }
+  dialog.showModal()
+}
+
+function switchFlow(id){
+  const index=others.findIndex(flow=>flow.id===id)
+  if(index<0)return
+  ;[state,others[index]]=[others[index],state]
+  selectedId=state.steps[0].id
+  zoom=100
+  render()
+  persist()
+  document.querySelector('#switch')?.focus({preventScroll:true})
 }
 
 function bindEvents() {
-  document.querySelectorAll('[data-section]').forEach(button => button.addEventListener('click', () => { activeSection = button.dataset.section; render() }))
+  document.querySelectorAll('[data-create]').forEach(b=>b.onclick=()=>edit(b.dataset.create))
+  document.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>edit(b.dataset.edit,Number(b.dataset.index)))
+  document.querySelectorAll('[data-after]').forEach(b=>b.onchange=()=>{
+    state.steps.find(s=>s.id===selectedId).after=[...document.querySelectorAll('[data-after]:checked')].map(el=>el.dataset.after)
+    state.steps.forEach(s=>{delete s.x;delete s.y})
+    render()
+    persist()
+  })
+  document.querySelectorAll('[data-section]').forEach(button => button.addEventListener('click', () => {
+    activeSection = button.dataset.section
+    render()
+    document.querySelector('.rail-link.active').focus({preventScroll:true})
+  }))
   document.querySelectorAll('[data-select]').forEach(button => button.addEventListener('click', () => { selectedId = button.dataset.select; render(); document.querySelector('.chosen button').focus({preventScroll:true}) }))
   document.querySelectorAll('.node').forEach(node => node.addEventListener('pointerdown', startNodeDrag))
   document.querySelector('#add-step')?.addEventListener('click', addStep)
   document.querySelector('#delete-step')?.addEventListener('click', deleteStep)
-  document.querySelector('#save')?.addEventListener('click', () => { localStorage.setItem('oficina-workflow', JSON.stringify(state)); toast('Workflow salvo neste navegador.') })
+  document.querySelector('#save')?.addEventListener('click', () => { if(persist()) toast('Workflow salvo neste navegador.') })
   document.querySelector('#export')?.addEventListener('click', exportWorkflow)
   document.querySelector('#zoom-in')?.addEventListener('click', () => setZoom(Math.min(140, zoom + 10)))
   document.querySelector('#zoom-out')?.addEventListener('click', () => setZoom(Math.max(70, zoom - 10)))
   document.querySelector('#fit')?.addEventListener('click', () => setZoom(100))
   document.querySelector('#step-title')?.addEventListener('input', event => updateSelected('title', event.target.value))
-  document.querySelector('#step-agent')?.addEventListener('change', event => updateSelected('agent', event.target.value))
-  document.querySelector('#step-persona')?.addEventListener('change', event => updateSelected('persona', event.target.value))
-  document.querySelector('#step-skill')?.addEventListener('change', event => updateSelected('skill', event.target.value))
   if (document.querySelector('#canvas')) setZoom(zoom)
 }
 
 function addStep() {
-  const step = { id: `s${Date.now()}`, title: 'Nova etapa', agent: 'pesquisador-ux', persona: '', skill: '', role: '', tone: 'blue' }
-  state.steps.splice(Math.max(0, state.steps.length - 1), 0, step)
+  const step=entity({title:'Nova etapa',agent_id:null,persona_id:null,skill_id:null,role:'',tone:'blue',after:selectedId?[selectedId]:[]})
+  state.steps.push(step)
+  persist()
   selectedId = step.id
   render()
 }
@@ -166,6 +346,8 @@ function deleteStep() {
   if (!confirm("Excluir a etapa selecionada?")) return
   const at = state.steps.findIndex(step => step.id === selectedId)
   state.steps = state.steps.filter(step => step.id !== selectedId)
+  state.steps.forEach(s=>s.after=s.after.filter(id=>id!==selectedId))
+  persist()
   selectedId = state.steps[Math.max(0, at - 1)]?.id || state.steps[0]?.id
   render()
 }
@@ -174,6 +356,8 @@ function updateSelected(key, value) {
   const step = state.steps.find(item => item.id === selectedId)
   if (!step) return
   step[key] = value
+  if(key.endsWith('_id') && step.unresolved) delete step.unresolved[key.slice(0,-3)]
+  persist()
   if (key !== "title") {
     const index = state.steps.indexOf(step)
     const node = document.querySelector('.chosen')
@@ -236,7 +420,7 @@ function startNodeDrag(event) {
     node.removeEventListener('pointerup', finish)
     node.removeEventListener('pointercancel', finish)
     node.classList.remove('moving')
-    if (moved) drawConnections()
+    if (moved) {persist();drawConnections()}
   }
   node.classList.add('moving')
   node.addEventListener('pointermove', move)
@@ -256,22 +440,59 @@ function drawConnections() {
     right: parseFloat(node.style.getPropertyValue('--x')) + node.offsetWidth,
     y: parseFloat(node.style.getPropertyValue('--y')) + node.offsetHeight / 2
   }))
-  const target = points.at(-1)
-  svg.innerHTML = points.slice(0, -1).map(point => {
-    const mid = Math.round((point.right + target.left) / 2)
-    return `<path d="M ${point.right} ${point.y} H ${mid} V ${target.y} H ${target.left}" fill="none" stroke="#aaa89f" stroke-width="1.4"/><circle cx="${target.left}" cy="${target.y}" r="3" fill="#fff" stroke="#8e8a80"/>`
-  }).join('')
+  svg.innerHTML=state.steps.map((step,i)=>step.after.map(id=>{
+    const from=points[state.steps.findIndex(s=>s.id===id)]
+    const to=points[i]
+    const mid=(from.right+to.left)/2
+    return `<path d="M${from.right} ${from.y} C${mid} ${from.y} ${mid} ${to.y} ${to.left} ${to.y}" fill="none" stroke="#70847a" stroke-width="2"/>`
+  }).join('')).join('')
+}
+
+function slug(flow=state){
+  return flow.name.normalize('NFD').toLowerCase().replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').slice(0,64).replace(/^-|-$/g,'') || 'oficina'
 }
 
 function exportWorkflow() {
-  const body = `# ${state.name}\n\n${state.description}\n\n> Rascunho local de workflow. Esta exportação não executa agentes nem modelos.\n\n${state.steps.map((step, i) => `## ${i + 1}. ${step.title}\n\n- Agente: ${step.agent || '—'}\n- Persona sintética: ${step.persona || '—'}\n- Skill: ${step.skill || '—'}\n`).join('\n')}`
-  const url = URL.createObjectURL(new Blob([body], { type: 'text/markdown;charset=utf-8' }))
-  const link = document.createElement('a'); link.href = url; link.download = `${state.name}.md`; link.click(); URL.revokeObjectURL(url)
-  toast('Arquivo de estrutura preparado. Ainda não é uma skill executável.')
+  const missing=state.steps.findIndex(s=>!validStep(s))
+  if(missing>=0){
+    selectedId=state.steps[missing].id
+    render()
+    return toast('Revise o nome, o agente e os vínculos da etapa '+(missing+1)+'.')
+  }
+  const body = compile(state)
+  const link=document.createElement('a')
+  link.href=URL.createObjectURL(new Blob([body],{type:'text/markdown'}))
+  link.download='SKILL.md'
+  link.click()
+  setTimeout(()=>URL.revokeObjectURL(link.href),1000)
 }
 
 let toastTimer
-function toast(message) { const el = document.querySelector('.toast'); if (!el) return; el.textContent = message; el.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('show'), 2600) }
+function toast(message,skillSuccess=false) {
+  const el=document.querySelector('.toast')
+  if(!el) return
+  el.textContent=message
+  el.classList.toggle('skill-success',skillSuccess)
+  el.classList.add('show')
+  clearTimeout(toastTimer)
+  toastTimer=setTimeout(()=>el.classList.remove('show'),2600)
+}
 
 window.addEventListener('resize', () => setZoom(zoom))
 render()
+migrateProjects([state,...others],slug).catch(error=>toast('Projetos: '+error.message))
+
+function compile(flow){
+  return [
+    '---','name: '+slug(flow),'description: '+JSON.stringify('Use para '+flow.description.replace(/\s+/g,' ').slice(0,800)),'---',
+    '# '+flow.name,flow.description,
+    'Solicite o briefing, materiais e links necessários se ausentes. Interprete os papéis abaixo em ordem. Identifique simulações como hipóteses, separadas de pesquisa real. Não invente acesso ou evidências. Grave cada entrega em resultados/'+slug(flow)+'/etapa-N.md sem sobrescrever trabalhos anteriores.',
+    ...flow.steps.map((s,i)=>[
+      '## '+(i+1)+'. '+s.title,
+      'Entradas: briefing'+s.after.map(id=>' + entrega da etapa '+(flow.steps.findIndex(t=>t.id===id)+1)).join(''),
+      ...Object.keys(types).filter(k=>s[k+'_id']).map(k=>types[k][1]+(k==='persona'?' sintética ('+(s.role||'contexto')+')':'')+': '+editorValues(resource(k,s[k+'_id'])).join(' — ')),
+      ...(resource('agent',s.agent_id)?.skill_ids??[]).filter(id=>id!==s.skill_id).map(id=>
+        'Skill opcional do agente (priorize a skill da etapa, se indicada): '+editorValues(resource('skill',id)).join(' — '))
+    ].join('\n'))
+  ].join('\n\n').replace(/^---\n\n(name: .*?)\n\n(description: .*?)\n\n---/,'---\n$1\n$2\n---')
+}

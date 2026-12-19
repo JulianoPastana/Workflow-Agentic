@@ -1,0 +1,140 @@
+# PRD — Oficina Workflow Studio
+
+**Atualizado:** 19 de dezembro de 2026
+**Status:** biblioteca de Skills e Agentes refinadas; aplicação local funcional; integração com Supabase, geração por IA e validação real de ponta a ponta pendentes.
+
+## 1. Visão do produto
+
+A Oficina é uma aplicação local para designers e pesquisadores criarem e organizarem skills, agentes, personas sintéticas e workflows. O usuário pode compor as etapas visualmente e exportar ou instalar um workflow para uso no projeto onde trabalha.
+
+A Oficina organiza instruções e prepara workflows. A execução de modelos, o acesso a serviços externos e a validação de resultados acontecem no ambiente de IA configurado pelo usuário.
+
+## 2. Usuários e necessidades
+
+O público principal são product designers e UX researchers que querem reaproveitar métodos e papéis, explorar hipóteses com personas sintéticas e aplicar workflows a projetos locais.
+
+O produto deve reduzir a repetição na configuração de cada trabalho, sem representar hipóteses sintéticas como pesquisa real e sem afirmar que a aplicação tem acesso a integrações externas que não foram configuradas.
+
+## 3. Conceitos principais
+
+- **Skill:** instruções reutilizáveis sobre como executar uma tarefa.
+- **Agente:** papel com responsabilidades, limites e skills de apoio.
+- **Persona sintética:** perfil fictício usado para explorar hipóteses, que precisa permanecer identificado como simulação.
+- **Workflow:** conjunto ordenado de etapas que combina agentes, skills, personas e dependências entre entregas.
+- **Projeto:** diretório local em que o usuário pode instalar workflows para uso em seu ambiente de IA.
+
+## 4. Estado implementado
+
+### 4.1 Página de Skills
+
+- Biblioteca com cabeçalho, pesquisa, ordenação e visualizações em grade e lista.
+- Cartões com informação de uso, busca e controles de organização.
+- Painel lateral para leitura do Markdown e visualização dos vínculos.
+- Ações de editar, duplicar, exportar e excluir, com proteção para skills ainda usadas.
+- Modal ampliada com criação manual, texto livre e importação de arquivo Markdown.
+- Texto livre ajuda a preencher instruções iniciais; não chama uma IA.
+- Controles refinados para acessibilidade, foco, teclado, movimento reduzido e telas menores.
+
+### 4.2 Página de Agentes
+
+- Biblioteca de agentes com pesquisa, ordenação, cartões, listas, painel de leitura e ações.
+- Modal de criação e edição nos modos Manual, Texto livre e Importar arquivo.
+- Identidade do agente com iniciais e cor de avatar selecionável.
+- Busca e vínculo opcional de várias skills por agente.
+- Vínculos mostrados na biblioteca e no painel de detalhes.
+- A skill escolhida especificamente na etapa do workflow tem prioridade. As demais skills do agente complementam as instruções.
+- Importação e exportação em Markdown. O arquivo pode incluir cor e nomes técnicos de skills.
+- Nomes de skills ausentes na biblioteca são avisados e ficam sem vínculo até serem importados.
+- Skills ligadas a agentes também são protegidas contra exclusão quando ainda têm vínculo.
+- Ajustes recentes cobrem busca por skills, uso por teclado, retorno de foco e áreas de toque para telas menores.
+
+### 4.3 Workflows
+
+- Edição visual de workflows com etapas, agentes, skills, personas e relações entre etapas.
+- Seleção das entregas de etapas anteriores que podem servir de entrada.
+- Verificação dos vínculos obrigatórios antes de compilar ou exportar.
+- Geração de um arquivo Markdown no formato de skill, com briefing, instruções de cada etapa e caminhos de entrega.
+- Skills diretamente vinculadas ao agente são incluídas nas instruções. A escolha da etapa mantém prioridade.
+
+### 4.4 Projetos locais
+
+- Importação de arquivos `SKILL.md` para a biblioteca, com leitura dos campos YAML e das instruções.
+- Vínculo de pastas de projeto usando a API de seleção de diretórios do navegador.
+- Instalação de workflows em `.agents/skills/<workflow>/SKILL.md`.
+- Registro dos projetos locais no IndexedDB, preservando identificadores e estado de instalação.
+- Detecção de conflitos, nomes repetidos e configurações incompletas. Arquivos editados fora da Oficina não devem ser sobrescritos silenciosamente.
+- Desvincular uma pasta mantém os arquivos já instalados.
+
+**Limitação conhecida:** seleção e instalação direta de diretórios depende de suporte do navegador a `showDirectoryPicker`. Quando indisponível, a instalação é desativada e a interface orienta a importação por arquivos.
+
+### 4.5 Componentes e linguagem visual
+
+- Vite, React, Tailwind e componentes locais baseados em shadcn/ui.
+- Controles partilhados em `src/components/ui`.
+- Tokens e cores em `src/theme.css`.
+- Tipografia Instrument e paleta da Oficina preservadas.
+- Regras locais de interação incluem foco visível, alvos de toque maiores, suporte a movimento reduzido e consideração para alto contraste.
+
+### 4.6 Dados e migração
+
+- Registros locais de skills, agentes, personas, workflows, etapas, dependências e projetos usam UUID v4 e datas ISO 8601 UTC.
+- Dados da biblioteca são armazenados na origem local do navegador. Dados de projetos e handles de diretório permanecem no IndexedDB local.
+- Migração para o formato v3 preserva as chaves antigas, valida registros antes de gravar e conserva versões legadas para recuperação.
+- Vínculos ambíguos de dados legados são marcados para revisão, em vez de associar recursos por suposição.
+- A tabela associativa opcional `agent_skills` registra vínculos diretos entre agentes e skills.
+- `src/supabaseRows.js` prepara uma conversão dos dados locais em nove conjuntos de linhas com `owner_id`. A função é local e não envia dados.
+- O documento [de migração e do contrato de dados](migracao-local-v3.md) detalha formato, preservação e etapas necessárias antes de uma conexão real.
+
+## 5. Armazenamento e operação atual
+
+A aplicação pode ser executada localmente com `npm.cmd ci` e `npm.cmd run dev:local`, em `http://localhost:4173`. Dados do navegador ficam separados por origem, incluindo host e porta. Trocar de endereço pode aparentar uma biblioteca vazia porque abre outro armazenamento.
+
+Não há autenticação, banco de dados remoto, sincronização em nuvem, execução de modelos ou chave de API de IA conectada à aplicação.
+
+## 6. Decisões de produto já estabelecidas
+
+1. Usar componentes do shadcn/ui para padronizar inputs, botões, diálogos e menus, mantendo cores e tipografia atuais.
+2. Apoiar a criação de skills e agentes com opções manual, texto livre e importação Markdown.
+3. Reservar a geração assistida por IA para uma fase futura. O texto livre atual não promete ou inicia uma chamada a modelo.
+4. Manter UUIDs v4 e timestamps padronizados em entidades locais, preparando o mapeamento futuro para PostgreSQL/Supabase.
+5. Tratar vínculos escolhidos em etapas como prioritários quando também há skills associadas diretamente ao agente.
+6. Aplicar a skill `emil-design-eng` em trabalhos de design, análise visual e experiência de uso deste projeto.
+
+## 7. Roadmap pendente
+
+As próximas etapas listadas abaixo são propostas para continuar o trabalho. As duas últimas não têm estimativa, provedor ou arquitetura aprovada.
+
+| Etapa | Escopo proposto | Estado |
+| --- | --- | --- |
+| 2.11 | Analisar a página de Personas Sintéticas com a skill do Emil e apresentar recomendações antes de implementar | Próxima análise sugerida; aguardando avaliação do PRD |
+| 2.12 | Refinar biblioteca, painel e modal de Personas Sintéticas após analisar e revisar as recomendações | Pendente |
+| 2.13 | Revisar fluxo integrado de Skills, Agentes, Personas, Workflows e Projetos e concluir uma execução real de workflow no Codex | Pendente |
+| 3.0 | Criar o banco PostgreSQL no Supabase, autenticação, políticas de acesso, chaves estrangeiras e migração/sincronização dos dados locais | Pendente; não há envio remoto implementado |
+| 3.1 | Criar assistência por IA para transformar uma descrição em linguagem natural em uma skill revisável e editável | Futuro; requer escolha de provedor, execução segura no servidor e experiência para revisar o resultado |
+| 3.2 | Definir publicação e operação fora da máquina local, com configuração de ambientes e recuperação dos dados | Pendente; hospedagem e política de cópias ainda precisam ser decididas |
+
+### 7.1 Validação pendente de projetos e workflows
+
+O objetivo é confirmar, em uma execução real no Codex, que um workflow instalado é descoberto, que suas dependências estão disponíveis e que as entregas de cada etapa são gravadas sem substituir arquivos prévios. Uma tentativa local anterior não completou a execução por uma falha do executor do Codex no Windows. A descoberta de dependências instaladas separadamente também precisa ser avaliada nesse teste.
+
+## 8. Requisitos para a assistência por IA futura
+
+Quando essa fase começar, o usuário deve poder descrever em texto natural o objetivo de uma skill, revisar e ajustar a sugestão e só então salvá-la na biblioteca. A assistência deve conservar autoria e edição nas mãos do usuário, exibir o conteúdo sugerido e deixar evidente qualquer limitação do provedor usado.
+
+A aplicação não deve embutir uma chave secreta do provedor no frontend. O modelo e a configuração de serviço ainda não foram selecionados. A chamada à IA não faz parte do comportamento atual da opção Texto livre.
+
+## 9. Critérios de conclusão do produto
+
+- Skills, agentes, personas e workflows podem ser criados, encontrados, relacionados e exportados de forma compreensível.
+- Um workflow pode ser instalado em um projeto compatível sem substituir conteúdo modificado externamente de forma silenciosa.
+- A migração local mantém dados e referências, com IDs UUID v4 e timestamps consistentes.
+- A integração futura à nuvem identifica o proprietário de cada registro e protege o acesso por autenticação e políticas no banco.
+- Toda assistência de IA futura mostra um rascunho antes de gravá-lo.
+- Personas sintéticas são apresentadas como hipóteses, não como substituição de pesquisa com pessoas reais.
+
+## 10. Referências internas
+
+- [PRD de Projetos e workflows no Codex](PRD-projetos-e-workflows-codex.prd)
+- [Migração local v3 e preparação do esquema Supabase](migracao-local-v3.md)
+- [Instruções de instalação e uso](../README.md)
+- [Regras de design do projeto](../AGENTS.md)
