@@ -123,7 +123,54 @@ Quando essa fase começar, o usuário deve poder descrever em texto natural o ob
 
 A aplicação não deve embutir uma chave secreta do provedor no frontend. O modelo e a configuração de serviço ainda não foram selecionados. A chamada à IA não faz parte do comportamento atual da opção Texto livre.
 
-## 9. Critérios de conclusão do produto
+## 9. Performance e divisão de chunks
+
+O build de produção deve dividir o JavaScript por tela ou função. No Vite 8.4.4, o aviso padrão de tamanho começa em 500 kB por chunk, medido antes de compressão. O limite é um sinal para investigar cada arquivo e não um orçamento para o total transferido. A [documentação do Vite](https://vite.dev/config/build-options.html) relaciona o tamanho sem compressão ao custo de execução do JavaScript.
+
+A implementação atual usa importação dinâmica para bibliotecas, editores, painéis e projetos. Na verificação mais recente, o maior chunk ficou em 217,47 kB sem compressão e 67,73 kB no relatório gzip. Esses valores são referência do build atual, não uma garantia para versões futuras.
+
+Diretrizes para manter o desempenho:
+
+- Manter cada chunk abaixo de 500 kB sem compressão. Se algum ultrapassar, identificar as dependências no arquivo e dividir módulos carregados em rotas ou interações posteriores.
+- Preferir importações dinâmicas por página ou recurso de uso eventual. Medir o caminho inicial mais usado e as telas carregadas depois.
+- Não aumentar `build.chunkSizeWarningLimit` nem filtrar avisos genéricos apenas para deixar o build silencioso. O filtro em `vite.config.js` deve continuar limitado a `MODULE_LEVEL_DIRECTIVE` que indique `use client`, pois a aplicação atual não usa React Server Components.
+- Não aplicar divisão manual de dependências sem medir o resultado. A divisão pode alterar quando módulos com efeitos colaterais são executados. A [documentação do Rolldown sobre code splitting](https://rolldown.rs/reference/OutputOptions.codeSplitting) descreve esse cuidado.
+- Conferir `npm.cmd run build` antes de publicar. Registrar os maiores chunks sem compressão e gzip, confirmar ausência do aviso de tamanho e verificar o primeiro carregamento e as importações dinâmicas no navegador.
+- Se a Oficina adotar renderização de servidor ou React Server Components, remover o filtro de `use client`, revisar as fronteiras dos componentes e configurar a autenticação SSR. A diretiva `use client` delimita módulos que devem rodar no cliente em aplicações com Server Components, conforme a [documentação do React](https://react.dev/reference/rsc/use-client).
+
+## 10. Segurança, credenciais e Supabase
+
+Nenhuma aplicação consegue prometer risco zero. A Oficina deve aplicar controles em camadas, restringir privilégios e testar que um usuário não consegue acessar dados de outro.
+
+### 10.1 Chaves, variáveis e publicação
+
+- Considerar todo código, variável embutida no frontend, arquivo JavaScript compilado e conteúdo enviado ao navegador como público.
+- No navegador, permitir somente a URL do projeto e uma chave Supabase publicável, como `VITE_SUPABASE_URL` e `VITE_SUPABASE_PUBLISHABLE_KEY`. A antiga chave `anon` também é pública. Essas chaves identificam o projeto, não protegem linhas por si só. A segurança de dados depende de grants mínimos, autenticação e RLS. O navegador acessa a Data API do Supabase e nunca recebe uma URL direta do PostgreSQL ou uma senha de conexão. Consulte [chaves de API do Supabase](https://supabase.com/docs/guides/getting-started/api-keys) e [segurança do banco](https://supabase.com/docs/guides/database/secure-data).
+- Nunca colocar `sb_secret_*`, `service_role`, senhas de PostgreSQL, tokens de acesso ou chaves de provedores de IA no frontend, em variáveis `VITE_*`, arquivos `SKILL.md`, exemplos reais, logs, issues, PRs ou mensagens.
+- Guardar segredos de desenvolvimento em arquivos locais ignorados pelo Git. Manter no repositório apenas um `.env.example` com nomes e valores fictícios. Conferir o `.gitignore` e os arquivos incluídos antes de cada commit.
+- Executar um scanner de segredos nos arquivos staged e na integração contínua antes do merge. Tratar alertas como pendências até verificar a origem e o escopo da credencial; scanners complementam a revisão e não provam ausência total de segredos.
+- Guardar chaves de IA e outras credenciais privilegiadas em variáveis protegidas de servidor ou nos segredos de Supabase Edge Functions. Nunca confiar em CORS ou em um botão oculto como controle de autorização.
+- Se um segredo aparecer em commit, build, log ou compartilhamento, tratá-lo como exposto. Revogar ou rotacionar a chave no provedor imediatamente e revisar os acessos afetados. Apagar o texto do arquivo atual, sozinho, não invalida a credencial.
+
+### 10.2 Banco e autorização por usuário
+
+- Habilitar RLS em todas as tabelas e objetos expostos pela Data API. Aplicar grants mínimos e políticas explícitas por operação, conforme a [documentação de RLS](https://supabase.com/docs/guides/database/postgres/row-level-security) e de [segurança da Data API](https://supabase.com/docs/guides/api/securing-your-api).
+- Exigir autenticação para registros privados. Nas tabelas pertencentes a um usuário, verificar no banco que `owner_id = auth.uid()` em leitura e escrita. Não criar regra permissiva que dê acesso quando `auth.uid()` é nulo.
+- Derivar a identidade de sessão autenticada no servidor do Supabase. Nunca confiar no `owner_id` enviado pelo navegador para autorizar a operação.
+- Proteger também relações entre registros. Validar que etapas, skills, agentes, personas, workflows e projetos associados pertencem ao mesmo proprietário, com chaves estrangeiras e políticas adequadas. Não permitir que um usuário vincule o UUID privado de outro usuário.
+- Usar o cliente Supabase com sessão do usuário nas operações comuns. A chave secreta ou `service_role` ignora RLS e fica estritamente em tarefas administrativas confiáveis, fora de qualquer código distribuído aos usuários.
+- Em Edge Functions chamadas pela aplicação, validar a sessão JWT, conferir autorização e formato do conteúdo, limitar tamanho e frequência de chamadas e retornar erros sem segredos. Usar as [configurações de autenticação das Edge Functions](https://supabase.com/docs/guides/functions/auth) apropriadas ao chamador.
+
+### 10.3 Migração e verificação
+
+- Versionar as alterações do esquema e das políticas como migrações SQL revisáveis. Não armazenar segredos nelas.
+- Antes da primeira sincronização, fazer uma cópia local recuperável, mostrar a quantidade de registros a enviar, validar referências UUID e preservar os dados locais até confirmar a migração.
+- Fazer o envio autenticado e idempotente pelos UUIDs existentes. Confirmar contagens e vínculos depois da importação. Não enviar handles de pastas, tokens de sessão ou hashes locais.
+- Testar com pelo menos dois usuários de teste e uma sessão sem autenticação. Confirmar que cada usuário lê, altera e exclui somente seus próprios registros, incluindo registros associados por chaves estrangeiras. Automatizar testes de RLS antes da publicação.
+- Redigir logs para remover chaves, cookies, JWTs e dados sensíveis. Evitar registrar prompts e conteúdo de pesquisa quando não forem necessários à operação.
+- Antes de habilitar sincronização para usuários, revisar grants, políticas RLS, privilégios de funções, autenticação e configuração das chaves em staging e produção.
+
+## 11. Critérios de conclusão do produto
 
 - Skills, agentes, personas e workflows podem ser criados, encontrados, relacionados e exportados de forma compreensível.
 - Um workflow pode ser instalado em um projeto compatível sem substituir conteúdo modificado externamente de forma silenciosa.
@@ -132,7 +179,7 @@ A aplicação não deve embutir uma chave secreta do provedor no frontend. O mod
 - Toda assistência de IA futura mostra um rascunho antes de gravá-lo.
 - Personas sintéticas são apresentadas como hipóteses, não como substituição de pesquisa com pessoas reais.
 
-## 10. Referências internas
+## 12. Referências internas
 
 - [PRD de Projetos e workflows no Codex](PRD-projetos-e-workflows-codex.prd)
 - [Migração local v3 e preparação do esquema Supabase](migracao-local-v3.md)

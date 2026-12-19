@@ -1,5 +1,5 @@
 import { mountChoice } from './Choice.jsx'
-import { buttonVariants } from './components/ui/button.jsx'
+import { buttonVariants } from './components/ui/button-variants.js'
 import { metadata } from './readMarkdown.js'
 
 import {entity,resourceFields} from './storage.js'

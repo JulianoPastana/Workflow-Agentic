@@ -1,12 +1,7 @@
 import {openLibrary,entity,resourceFields,editorValues,resourceTable} from './storage.js'
 import {migrateProjects} from './projectStorage.js'
-import { buttonVariants } from './components/ui/button.jsx'
-import { mountWorkflowControls } from './workflowControls.jsx'
-import { openResourceEditor } from './SkillEditor.jsx'
-import { projects } from './projects.js'
+import { buttonVariants } from './components/ui/button-variants.js'
 import './theme.css'
-import { mountEditor } from './editor.jsx'
-import { mountLibrary, clearSearch } from './skills.js'
 
 const icons = {
   folder:'<svg viewBox="0 0 24 24"><path d="M3 6q0-2 2-2h5l3 3h6q2 0 2 2v9q0 2-2 2H5q-2 0-2-2Z"/></svg>',
@@ -94,6 +89,8 @@ function esc(value = '') {
 }
 
 let unmountControls
+let renderGeneration=0
+let clearSearch=()=>{}
 document.addEventListener('keydown',()=>document.documentElement.setAttribute('data-keyboard',''),true)
 document.addEventListener('pointerdown',()=>{
   if(!document.documentElement.hasAttribute('data-keyboard')) return
@@ -104,6 +101,7 @@ document.addEventListener('pointerdown',()=>{
   document.documentElement.removeAttribute('data-keyboard')
 },true)
 function render(focusName) {
+  const generation=++renderGeneration
   unmountControls?.()
   unmountControls=undefined
   state.steps.forEach((step,i)=>{
@@ -129,18 +127,30 @@ function render(focusName) {
       </main>
     </div>
     <div class="toast" role="status" aria-live="polite"></div>`
-  if(activeSection==='Workflows') unmountControls=mountWorkflowControls({flows:[state,...others],step:selected,types,list,resource,updateSelected,switchFlow})
+  if(activeSection==='Workflows') import('./workflowControls.jsx').then(({mountWorkflowControls})=>{
+    if(generation!==renderGeneration) return
+    unmountControls=mountWorkflowControls({flows:[state,...others],step:selected,types,list,resource,updateSelected,switchFlow})
+  })
   bindEvents()
   if(activeSection==='Skills' || activeSection==='Agentes'){
     const kind=activeSection==='Skills'?'skill':'agent'
-    unmountControls=mountLibrary(document.querySelector('.skills-library'),{kind,records:list(kind),usage,edit,remove:removeResource,resource,focusName,agentsUsing})
+    const container=document.querySelector('.skills-library')
+    import('./skills.js').then(module=>{
+      if(generation!==renderGeneration || !container.isConnected) return
+      clearSearch=module.clearSearch
+      unmountControls=module.mountLibrary(container,{kind,records:list(kind),usage,edit,remove:removeResource,resource,focusName,agentsUsing})
+    })
   }
   if(activeSection==='Projetos'){
     const controller=new AbortController()
     unmountControls=()=>controller.abort()
-    projects(document.querySelector('#projects'),{
-      signal:controller.signal,flows:[state,...others],library,slug,compile,esc,persist,
-      valid:f=>f.steps.every(validStep)
+    const container=document.querySelector('#projects')
+    import('./projects.js').then(({projects})=>{
+      if(controller.signal.aborted || generation!==renderGeneration) return
+      return projects(container,{
+        signal:controller.signal,flows:[state,...others],library,slug,compile,esc,persist,
+        valid:f=>f.steps.every(validStep)
+      })
     }).catch(error=>{ if(!controller.signal.aborted) toast(error.message) })
   }
 }
@@ -276,23 +286,26 @@ function edit(key,index,{importFile=false,duplicate=false,origin,initial:prefill
     } while(taken.has(copy.toLowerCase()))
     initial=[copy,description,body]
   }
-  if(key==='skill'||key==='agent') return openResourceEditor({
+  if(key==='skill'||key==='agent') return import('./SkillEditor.jsx').then(({openResourceEditor})=>openResourceEditor({
     old,initial,names,importFile,save,origin,duplicate,agent:key==='agent',
     skills:library.skills,source:list(key)[index]
-  })
+  }))
   const dialog = document.createElement('dialog')
   document.body.append(dialog)
-  mountEditor(dialog,{old,label,help,labels,initial,duplicate})
-  dialog.addEventListener('close',()=>origin?.focus({preventScroll:true}),{once:true})
-  dialog.querySelector('form').onsubmit=e=>{
-    e.preventDefault()
-    const values=[...dialog.querySelectorAll('input,textarea')].map(el=>el.value.trim())
-    const error=values.includes('')?'Preencha todos os campos.':names.some(n=>n.toLowerCase()===values[0].toLowerCase())?'Esse nome já existe. Escolha outro.':''
-    if(error){dialog.querySelector('[role=alert]').textContent=error;return}
-    dialog.close()
-    save(values)
-  }
-  dialog.showModal()
+  import('./editor.jsx').then(({mountEditor})=>{
+    if(!dialog.isConnected) return
+    mountEditor(dialog,{old,label,help,labels,initial,duplicate})
+    dialog.addEventListener('close',()=>origin?.focus({preventScroll:true}),{once:true})
+    dialog.querySelector('form').onsubmit=e=>{
+      e.preventDefault()
+      const values=[...dialog.querySelectorAll('input,textarea')].map(el=>el.value.trim())
+      const error=values.includes('')?'Preencha todos os campos.':names.some(n=>n.toLowerCase()===values[0].toLowerCase())?'Esse nome já existe. Escolha outro.':''
+      if(error){dialog.querySelector('[role=alert]').textContent=error;return}
+      dialog.close()
+      save(values)
+    }
+    dialog.showModal()
+  })
 }
 
 function switchFlow(id){
