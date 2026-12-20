@@ -31,11 +31,19 @@ Na biblioteca, clique no título ou no card para ler a skill. Use o menu de trê
 
 Personas geram hipóteses sintéticas. Valide com pessoas reais antes de tratar essas hipóteses como evidência.
 
+## Personas sintéticas
+
+Em Personas, pesquise por nome, ocupação ou características. Abra um cartão para ler o perfil e conferir as etapas que o usam. O menu permite editar, duplicar, exportar ou excluir a persona. Para excluir, remova os vínculos com workflows primeiro.
+
+Crie uma persona manualmente ou use Texto livre para preencher o contexto sem IA. Complete nome, perfil e objetivos antes de salvar. Para reutilizar uma persona, exporte e importe `PERSONA.md` (até 1 MB). O cabeçalho YAML contém `name`, `description` e o objeto opcional `profile` com valores de texto. O corpo contém os objetivos. Revise as notas de origem antes de compartilhar o arquivo.
+
+No workflow, escolha **Usar como referência** para orientar a análise ou **Simular comportamento** para produzir respostas hipotéticas. As notas de origem ficam fora do workflow. Após editar uma persona, exporte ou instale novamente os workflows que usam o perfil.
+
 ## Projetos locais
 
 Use Chrome ou Edge em http://localhost:4173. A Oficina usa o seletor de pastas do navegador e guarda os vínculos no IndexedDB desta origem. O navegador pode pedir acesso novamente.
 
-1. Em Projetos → Importar skills, selecione a pasta de uma skill ou uma biblioteca como %USERPROFILE%\.agents\skills ou %USERPROFILE%\.codex\skills. A busca percorre até três níveis abaixo da pasta selecionada. Marque as skills desejadas. Nomes repetidos são ignorados. A importação copia nome, descrição e instruções do SKILL.md. Revise referências a scripts, imagens ou outros arquivos auxiliares antes de usar.
+1. Em Projetos, use **Importar arquivos** para escolher um ou mais `SKILL.md`. Em navegadores compatíveis, **Importar pasta de skills** procura na pasta escolhida e até três níveis abaixo dela. Você pode selecionar uma skill ou uma biblioteca como `%USERPROFILE%\.agents\skills` ou `%USERPROFILE%\.codex\skills`. Marque as skills desejadas e confirme. A Oficina ignora nomes repetidos e arquivos acima de 1 MB. A importação copia nome, descrição e instruções. Revise referências a scripts, imagens ou outros arquivos auxiliares antes de usar.
 2. Em Workflows, associe as skills às etapas e escolha os agentes.
 3. Em Projetos → Vincular pasta, escolha a raiz do projeto de destino. Selecione o projeto e marque os workflows. A instalação cria .agents/skills/<nome>/SKILL.md. Revise o conteúdo antes de incluir o arquivo no Git, especialmente se houver dados de pesquisa.
 4. No Codex aberto nessa pasta, invoque $nome-do-workflow seguido do briefing. Para atualizar, instale novamente. A Oficina registra a última instalação e preserva arquivos divergentes editados fora dela. Desvincular ou renomear não apaga instalações anteriores.

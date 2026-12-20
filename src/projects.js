@@ -4,6 +4,7 @@ import { metadata } from './readMarkdown.js'
 
 import {entity,resourceFields} from './storage.js'
 import {projectStore,projectRecord,recordInstallation} from './projectStorage.js'
+import {scanSkills} from './scanSkills.js'
 
 async function folder(root,name,create=false){
   for(const part of ['.agents','skills',name]){
@@ -31,11 +32,12 @@ async function digest(content){
 let current
 export async function projects(root,{signal,flows,library,slug,compile,esc,persist,valid}){
   root.innerHTML=`<header class="topbar"><div><h1>Projetos</h1><p>Vincule a raiz do projeto onde você usa o Codex.</p></div>
-    <div class="top-actions"><button class="button soft ${buttonVariants({variant:'outline',size:'lg'})}" id="import">Importar skills</button>
+    <div class="top-actions"><button class="button soft ${buttonVariants({variant:'outline',size:'lg'})}" id="import">Importar arquivos</button>
+    <button class="button soft ${buttonVariants({variant:'outline',size:'lg'})}" id="import-folder">Importar pasta de skills</button>
     <button class="button primary ${buttonVariants({size:'lg'})}" id="link">Vincular pasta</button></div></header>
     <section class="project"><p role="status"></p><div id="imports"></div><div id="folders"></div></section>`
   const $=selector=>root.querySelector(selector)
-  const report=message=>$('[role=status]').textContent=message
+  const report=message=>{if(!signal.aborted) $('[role=status]').textContent=message}
   const action=fn=>async e=>{
     const button=e.currentTarget
     button.disabled=true
@@ -48,9 +50,26 @@ export async function projects(root,{signal,flows,library,slug,compile,esc,persi
   if(!canPickDirectory){
     report('Importe arquivos SKILL.md. A instalação direta de workflows exige suporte à seleção de diretórios.')
     $('#link').disabled=true
+    $('#import-folder').style.display='none'
   }
 
-  $('#import').onclick=action(async()=>{
+  const importSkills=fn=>action(async()=>{
+    const buttons=[$('#import'),$('#import-folder')]
+    const panel=$('#imports')
+    buttons.forEach(button=>button.disabled=true)
+    panel.inert=true
+    try {await fn()} finally {
+      buttons.forEach(button=>button.disabled=false)
+      panel.inert=false
+    }
+  })
+  $('#import-folder').onclick=importSkills(async()=>{
+    const dir=await window.showDirectoryPicker({id:'skills',mode:'read'})
+    report('Procurando SKILL.md na pasta e até três níveis abaixo…')
+    const {files,skipped}=await scanSkills(dir,signal)
+    await preview(files,skipped,'#import-folder')
+  })
+  $('#import').onclick=importSkills(async()=>{
     const input=document.createElement('input')
     input.type='file'
     input.accept='.md,text/markdown,text/plain'
@@ -65,37 +84,53 @@ export async function projects(root,{signal,flows,library,slug,compile,esc,persi
     const selectedFiles=await selection
     input.remove()
     if(!selectedFiles.length) return
+    report('Lendo os arquivos selecionados…')
+    await preview(selectedFiles.map(file=>({file,path:file.name})),[])
+  })
+  async function preview(files,skipped,trigger='#import'){
+    if(signal.aborted)return
     const panel=$('#imports')
-    panel.innerHTML=''
     const entries=[]
     const names=new Set(library.skills.map(row=>row.name.toLowerCase()))
-    const skipped=[]
-    report('Procurando arquivos SKILL.md…')
-    for(const file of selectedFiles){
-      const path=file.webkitRelativePath||file.name
+    for(const {file,path} of files){
+      if(signal.aborted)return
       if(file.name.toLowerCase()!=='skill.md'){skipped.push(path+' — selecione apenas arquivos SKILL.md');continue}
       try{
+        if(file.size>1024*1024){skipped.push(path+' — ultrapassa 1 MB');continue}
         const item=metadata(await file.text())
         if(names.has(item[0].toLowerCase())) skipped.push(path+' — nome já existente')
         else {names.add(item[0].toLowerCase());entries.push(item)}
       }catch{skipped.push(path+' — arquivo inválido ou inacessível')}
     }
-    report(entries.length+' skill(s) encontrada(s).')
+    if(signal.aborted)return
+    if(!files.length&&!skipped.length){
+      panel.innerHTML=''
+      report('Nenhum SKILL.md encontrado. Escolha a pasta da skill ou da biblioteca.')
+      return
+    }
+    report(entries.length===1?'Uma skill disponível para importar.':entries.length+' skills disponíveis para importar.')
     panel.innerHTML=`<h2>Importar para Skills</h2><p>Somente instruções e metadados. Scripts e referências externas permanecem na pasta de origem.</p>
       ${entries.map(([name,desc],i)=>`<label><input type="checkbox" value="${i}"> <strong>${esc(name)}</strong> — ${esc(desc)}</label>`).join('')}
-      ${skipped.length?`<details><summary>${skipped.length} ignoradas</summary>${esc(skipped.join('\n'))}</details>`:''}
-      <button class="button primary ${buttonVariants({size:'lg'})}" disabled>Importar selecionadas</button><button class="button ${buttonVariants({variant:'outline'})}">Cancelar</button>`
+      ${skipped.length?`<details ${entries.length?'':'open'}><summary>Itens ignorados (${skipped.length})</summary><div class="whitespace-pre-wrap">${esc(skipped.join('\n'))}</div></details>`:''}
+      <div class="flex flex-wrap items-center gap-2 mt-4"><button class="button primary ${buttonVariants({size:'lg'})}" disabled>Importar selecionadas</button><button class="button ${buttonVariants({variant:'outline'})}">Cancelar</button></div>`
     const save=panel.querySelector('.primary')
     panel.onchange=()=>save.disabled=!panel.querySelector(':checked')
-    panel.querySelector('button:last-child').onclick=()=>panel.innerHTML=''
+    const close=()=>{
+      panel.innerHTML=''
+      report('')
+      $(trigger).focus()
+    }
+    panel.querySelector('button:last-child').onclick=close
+    panel.inert=false
+    panel.querySelector('input,summary,button:enabled')?.focus()
     save.onclick=()=>{
       const items=[...panel.querySelectorAll(':checked')].map(el=>entries[el.value])
       library.skills.push(...items.map(values=>entity(resourceFields(values))))
       if(!persist()){library.skills.splice(-items.length);report('Não foi possível salvar. Importe menos skills por vez.');return}
-      panel.innerHTML=''
-      report(items.length+' skill(s) adicionada(s). Escolha uma delas na etapa do workflow.')
+      close()
+      report(items.length===1?'Skill adicionada. Você já pode usá-la no workflow.':items.length+' skills adicionadas. Escolha uma delas na etapa do workflow.')
     }
-  })
+  }
 
   const store=(method,value)=>projectStore(flows,slug,method,value)
   const linked=await store('getAll')
@@ -121,7 +156,9 @@ export async function projects(root,{signal,flows,library,slug,compile,esc,persi
     const panel=$('#folders')
     const project=linked.find(p=>p.id===current)||linked[0]
     if(!project){
-      panel.innerHTML='<h2>Nenhuma pasta vinculada</h2><p>Use Vincular pasta para começar. Para importar métodos, escolha a pasta .agents/skills ou .codex/skills do seu usuário.</p>'
+      panel.innerHTML=canPickDirectory
+        ? '<h2>Nenhuma pasta vinculada</h2><p>Vincule um projeto para instalar workflows. Para importar skills, escolha arquivos SKILL.md ou uma pasta como .agents/skills ou .codex/skills.</p>'
+        : '<h2>Instalação manual</h2><p>Baixe o SKILL.md no resumo do workflow e salve na pasta .agents/skills do projeto, dentro de uma subpasta com o nome do workflow.</p>'
       return
     }
     const {handle,installed}=project
@@ -158,7 +195,11 @@ export async function projects(root,{signal,flows,library,slug,compile,esc,persi
     install.onclick=action(async()=>{
       const chosen=[...panel.querySelectorAll('input:checked')].map(el=>flows[el.value])
       const results=[]
-      if(await handle.requestPermission({mode:'readwrite'})!=='granted') throw Error('Permita a gravação na pasta do projeto.')
+      panel.querySelector('output').textContent=''
+      report('')
+      const recover='Use Vincular pasta, selecione a mesma pasta e permita a gravação. Depois tente instalar novamente.'
+      if(await handle.requestPermission({mode:'readwrite'})!=='granted') throw Error(recover)
+      if(signal.aborted)return
       picker.disable()
       unlink.disabled=$('#link').disabled=true
       for(const f of chosen){
@@ -180,8 +221,9 @@ export async function projects(root,{signal,flows,library,slug,compile,esc,persi
           recordInstallation(project,f,name,await digest(body))
           await store('put',project)
           results.push('$'+name+(previous===body?' já estava atualizado.':' instalado.'))
-        }catch(error){results.push(name+' — '+error.message)}
+        }catch(error){results.push(name+' — '+(error.name==='NotAllowedError'?recover:error.message))}
       }
+      if(signal.aborted)return
       $('#link').disabled=false
       draw()
       $('#folders output').textContent=results.join('\n')

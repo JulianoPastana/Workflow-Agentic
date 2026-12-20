@@ -19,6 +19,69 @@ function fixture(){
   return {data,storage,read:()=>JSON.parse(data.get(STORAGE_KEY)),open:()=>openLibrary(storage,library,current)}
 }
 const uuid=/^[0-9a-f]{8}-(?:[0-9a-f]{4})-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/
+const hm={
+  skills:[{name:'hm-qa',description:'Testes',instructions:'Validar fluxos'}],
+  agents:[{name:'qa-produto',description:'QA',instructions:'Verificar resultado',skills:['hm-qa']}]
+}
+const openHM=storage=>openLibrary(storage,library,current,hm)
+
+test('HM inicializa por biblioteca e preserva IDs, renomeações e exclusão integral',()=>{
+  const {storage,read}=fixture()
+  const model=openHM(storage)
+  const skill=model.library.skills.at(-1)
+  const agent=model.library.agents.at(-1)
+  assert.equal(read().hm_initialized,true)
+  assert.deepEqual(agent.skill_ids,[skill.id])
+  skill.name='meu-teste'
+  agent.name='meu-agente'
+  model.save(model)
+  const renamed=read()
+  const next=openHM(storage)
+  assert.deepEqual(read(),renamed)
+  assert.equal(next.library.skills.at(-1).id,skill.id)
+  assert.equal(next.library.agents.at(-1).id,agent.id)
+  next.library.agents.pop()
+  next.library.skills.pop()
+  next.save(next)
+  const deleted=read()
+  openHM(storage)
+  assert.deepEqual(read(),deleted)
+  assert.equal(openHM(fixture().storage).library.skills.at(-1).name,'hm-qa')
+})
+
+test('v3 sem marcador reconhece um modelo renomeado e não repõe o agente excluído',()=>{
+  const {storage,open,read}=fixture()
+  const old=open()
+  old.library.skills.push(entity({...hm.skills[0],name:'qa-local'}))
+  old.save(old)
+  const before=read()
+  openHM(storage)
+  assert.deepEqual(read(),{...before,hm_initialized:true})
+})
+
+test('v3 preserva skill homônima personalizada e usa o UUID no novo agente',()=>{
+  const {storage,open}=fixture()
+  const old=open()
+  const own=entity({...hm.skills[0],instructions:'Meu texto'})
+  old.library.skills.push(own)
+  old.save(old)
+  const next=openHM(storage)
+  assert.deepEqual(next.library.skills.filter(s=>s.name===own.name),[own])
+  assert.deepEqual(next.library.agents.at(-1).skill_ids,[own.id])
+})
+
+test('falha de gravação não separa o marcador dos modelos e permite nova tentativa',()=>{
+  const {storage,open,read}=fixture()
+  open()
+  const before=read()
+  assert.throws(()=>openHM({...storage,setItem(){throw Error('quota')}}),/quota/)
+  assert.deepEqual(read(),before)
+  openHM(storage)
+  assert.equal(read().hm_initialized,true)
+  assert.equal(read().skills.length,before.skills.length+1)
+  openHM({...storage,setItem(){throw Error('não deve regravar')}})
+})
+
 function verify(rows){
   const ids=new Set()
   for(const row of rows){

@@ -2,7 +2,11 @@ const titles = new Map([
   ['analise-heuristica', 'Análise heurística'],
   ['sintese-de-pesquisa', 'Síntese de pesquisa'],
   ['roteiro-de-entrevista', 'Roteiro de entrevista'],
-  ['revisao-figma', 'Revisão Figma']
+  ['revisao-figma', 'Revisão Figma'],
+  ['hm-deploy', 'HM Deploy'],
+  ['hm-engineer', 'HM Engineer'],
+  ['hm-security', 'HM Security'],
+  ['hm-qa', 'HM QA']
 ])
 const normalize = text => text.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().replace(/[-_\s]+/g,' ').trim()
 const displayName = name => titles.get(name) ?? (/^[a-z\d]+(?:[-_][a-z\d]+)+$/.test(name)

@@ -1,3 +1,5 @@
+import {validProfile} from './personaFields.js'
+
 export const STORAGE_KEY='oficina-v3'
 const tables={agent:'agents',skill:'skills',persona:'personas'}
 const legacy={agents:'Agentes',skills:'Skills',personas:'Personas Sintéticas'}
@@ -78,6 +80,7 @@ export function validateSnapshot(snapshot){
       ids.add(row.id)
       index.set(row.id,row)
       if(table in legacy) check(editorValues(row).every(v=>typeof v==='string'))
+      if(table==='personas' && row.profile!=null) check(validProfile(row.profile),'Perfil de persona inválido.')
     }
   }
   check(indexes.workflows.has(snapshot.current_workflow_id))
@@ -135,6 +138,7 @@ export function touch(row,previous,now,force=false){
 // Build relational rows without exposing the live editor's nested structures.
 export function snapshotOf({library,current,others},previous,now=iso(Date.now())){
   const result={version:3,current_workflow_id:current.id,workflows:[],workflow_steps:[],workflow_step_dependencies:[]}
+  if(previous?.hm_initialized===true) result.hm_initialized=true
   const before=new Map()
   const edges=new Map()
   const dependencies=new Map()
@@ -180,7 +184,28 @@ export function snapshotOf({library,current,others},previous,now=iso(Date.now())
   return result
 }
 
-export function openLibrary(storage,collections,seed){
+function initializeHM(library,presets){
+  // Older v3 snapshots had no marker. Recognize shipped content even after a rename.
+  const alreadyInstalled=['skills','agents'].some(table=>presets[table].some(template=>
+    library[table].some(row=>row.instructions===template.instructions &&
+      (row.description===template.description || row.name===template.name))))
+  if(alreadyInstalled)return
+  const now=iso(Date.now())
+  const skills=new Map(library.skills.map(row=>[row.name,row.id]))
+  for(const {name,description,instructions} of presets.skills){
+    if(skills.has(name))continue
+    const skill=entity({name,description,instructions},now)
+    library.skills.push(skill)
+    skills.set(name,skill.id)
+  }
+  for(const {name,description,instructions,skills:refs} of presets.agents){
+    if(library.agents.some(row=>row.name===name))continue
+    const skill_ids=refs.map(ref=>skills.get(ref))
+    library.agents.push(entity({name,description,instructions,skill_ids},now))
+  }
+}
+
+export function openLibrary(storage,collections,seed,hm){
   let raw=storage.getItem(STORAGE_KEY)
   if(raw===null){
     const v2=storage.getItem('oficina-v2')
@@ -196,8 +221,10 @@ export function openLibrary(storage,collections,seed){
   }
   let previous=JSON.parse(raw)
   const model=hydrate(structuredClone(previous))
+  const needsHM=hm && previous.hm_initialized!==true
   function save(data){
     const next=snapshotOf(data,previous)
+    if(needsHM) next.hm_initialized=true
     const encoded=JSON.stringify(next)
     check(storage.getItem(STORAGE_KEY)===raw,'Outra aba alterou a biblioteca. Recarregue antes de salvar.')
     storage.setItem(STORAGE_KEY,encoded)
@@ -209,6 +236,10 @@ export function openLibrary(storage,collections,seed){
       row.updated_at=dates.get(row.id)
       for(const step of row.steps??[]) step.updated_at=dates.get(step.id)
     }
+  }
+  if(needsHM){
+    initializeHM(model.library,hm)
+    save(model)
   }
   return {...model,save}
 }

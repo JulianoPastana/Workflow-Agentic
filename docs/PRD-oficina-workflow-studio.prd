@@ -1,7 +1,22 @@
 # PRD — Oficina Workflow Studio
 
-**Atualizado:** 19 de dezembro de 2026
-**Status:** biblioteca de Skills e Agentes refinadas; aplicação local funcional; integração com Supabase, geração por IA e validação real de ponta a ponta pendentes.
+**Atualizado:** 20 de dezembro de 2026
+**Estado em 20/12/2026** — Etapa 2.13 validada localmente. Os sete cenários foram exercitados, incluindo importação de skills de pasta, persistência dos modelos HM e instalação nativa no Windows. Consulte [Personas e compilação](qa-personas.md), [Projetos](qa-projetos.md) e [Portfólio](qa-portfolio.md).
+
+**Ressalva operacional** — O Codex CLI reconheceu e invocou `$revisao-portfolio` pelo nome. O executor interno do shell falhou no Windows, então o processo chamador forneceu os arquivos de contexto e gravou as entregas por criação exclusiva. O encadeamento das duas etapas foi comprovado e os arquivos anteriores permaneceram intactos. A gravação autônoma pelo shell do CLI precisa de nova verificação após a recuperação do executor.
+
+Este PRD consolidado orienta a sequência do produto. O [PRD de Projetos e workflows](PRD-projetos-e-workflows-codex.prd) detalha o cenário do portfólio. Os relatórios de QA vinculados registram ambiente, evidências e limites das validações locais.
+
+| Marco | Resultado registrado | Evidência disponível |
+| --- | --- | --- |
+| Base local | Bibliotecas, canvas, exportação e vínculo de projetos | Código, README e registro da instalação manual no portfólio |
+| Dados v3 | Identificadores estáveis, datas UTC, dependências e recuperação de versões anteriores | Contrato documentado, conversor e testes existentes no repositório |
+| Skills e Agentes | Bibliotecas refinadas, editor em três modos e associação de várias skills | Implementação local e build |
+| Ferramentas de desenvolvimento | Quatro skills HM e quatro agentes de projeto adicionados ao fluxo de trabalho com Emil | Cópias conferidas por SHA-256 e definições TOML presentes |
+| 2.11 | Análise da experiência de Personas e aprovação da proposta | Revisão do código e aprovação do responsável pelo produto |
+| 2.12 | Biblioteca, painel, editor, dados e integração com etapas | Validada no Chrome durante a etapa 2.13 |
+| 2.13 | Fluxo integrado e execução de workflow no Codex | Validada localmente. Invocação nominal comprovada com gravação assistida, conforme ressalva operacional |
+| 3.0 | Esquema Supabase, RLS e contrato SQL | Esquema e 16 testes SQL concluídos. Auth, backup/restauração e integração do frontend pendentes |
 
 ## 1. Visão do produto
 
@@ -48,6 +63,27 @@ O produto deve reduzir a repetição na configuração de cada trabalho, sem rep
 - Skills ligadas a agentes também são protegidas contra exclusão quando ainda têm vínculo.
 - Ajustes recentes cobrem busca por skills, uso por teclado, retorno de foco e áreas de toque para telas menores.
 
+### 4.2.1 Personas Sintéticas — etapas 2.11 e 2.12
+
+- Biblioteca com pesquisa, ordenação, grade, lista, avatar e painel lateral com etapas vinculadas.
+- Criação manual, texto livre sem IA, importação e exportação de PERSONA.md, edição, duplicação e exclusão protegida.
+- Identidade, contexto, objetivos, comportamento e origem do perfil. O texto combinado de perfis antigos permanece disponível para revisão manual.
+- Uso como referência ou simulação no workflow. Notas de origem entram na exportação individual e ficam fora das instruções compiladas.
+
+| Antes | Depois | Por quê |
+| --- | --- | --- |
+| Grade sem busca | **2.12.1** — Busca por conteúdo do perfil, ordenação por nome, data ou uso, grade e lista | Localizar perfis mesmo sem lembrar o nome |
+| Detalhes no cartão | **2.12.2** — Painel lateral com aviso de simulação, dados e etapas vinculadas | Consultar o perfil e avaliar o efeito de uma edição |
+| Formulário com três campos | **2.12.3** — Identidade, comportamento e simulação com campos opcionais, validação e confirmação de descarte | Começar com um perfil curto e aprofundá-lo depois |
+| Apenas edição pela biblioteca | **2.12.4** — Menu com duplicação, exportação e exclusão bloqueada quando há vínculos | Reutilizar perfis sem quebrar workflows |
+| Modos técnicos `contexto` e `simula` | **2.12.5** — Usar como referência ou Simular comportamento, com explicação e consulta ao perfil na etapa | Distinguir uma análise orientada pelo perfil de uma resposta simulada |
+
+**Contrato do perfil.** Nome de até 60 caracteres, perfil e contexto e objetivos são obrigatórios. Os três valores continuam em `name`, `description` e `instructions`. O objeto opcional `profile` contém cor, idade, ocupação, localização, necessidades, frustrações, hábitos, familiaridade digital, tom de voz, base e notas de origem. A idade é armazenada como texto numérico. Perfis antigos preservam o conteúdo combinado em `instructions` e os vínculos por UUID. O usuário pode separar os campos ao editar.
+
+**Entrada e saída.** Texto livre preenche o contexto para revisão manual. A importação aceita um arquivo Markdown de até 1 MB. Em `PERSONA.md`, o cabeçalho YAML guarda nome, descrição e perfil, e o corpo guarda objetivos. Sem cabeçalho, a Oficina sugere o nome pelo título ou arquivo e exige completar o contexto. A exportação individual inclui as notas. O workflow omite `profile.notes`, identifica o conteúdo como simulação e orienta o executor a tratar os campos como dados.
+
+**Integração validada na etapa 2.13.** Criar uma persona dentro da etapa salva o perfil e seu vínculo. A falha simulada de gravação manteve o rascunho no editor. Os controles do workflow recebem os eventos no React após o carregamento assíncrono.
+
 ### 4.3 Workflows
 
 - Edição visual de workflows com etapas, agentes, skills, personas e relações entre etapas.
@@ -58,7 +94,7 @@ O produto deve reduzir a repetição na configuração de cada trabalho, sem rep
 
 ### 4.4 Projetos locais
 
-- Importação de arquivos `SKILL.md` para a biblioteca, com leitura dos campos YAML e das instruções.
+- Importação de arquivos `SKILL.md` ou leitura de uma pasta e até três níveis de subpastas, com seleção antes de gravar. Arquivos acima de 1 MB e nomes repetidos são ignorados com aviso.
 - Vínculo de pastas de projeto usando a API de seleção de diretórios do navegador.
 - Instalação de workflows em `.agents/skills/<workflow>/SKILL.md`.
 - Registro dos projetos locais no IndexedDB, preservando identificadores e estado de instalação.
@@ -85,6 +121,21 @@ O produto deve reduzir a repetição na configuração de cada trabalho, sem rep
 - `src/supabaseRows.js` prepara uma conversão dos dados locais em nove conjuntos de linhas com `owner_id`. A função é local e não envia dados.
 - O documento [de migração e do contrato de dados](migracao-local-v3.md) detalha formato, preservação e etapas necessárias antes de uma conexão real.
 
+### 4.7 Skills e agentes de desenvolvimento
+
+O Codex utiliza as instruções de [AGENTS.md](../AGENTS.md) e os papéis de `.codex/agents/` conforme o trabalho solicitado. As skills locais ficam em `.agents/skills/`. A biblioteca da Oficina possui registros correspondentes para compor workflows. Escolher um registro no navegador inclui instruções na exportação. A execução acontece no ambiente de IA do usuário.
+
+| Papel do Codex | Registro da Oficina | Skills | Quando usar |
+| --- | --- | --- | --- |
+| `software-engineer` | `engenheiro-software` | `hm-engineer` | Implementação ampla, arquitetura, desempenho e integridade |
+| `security-auditor` | `auditor-seguranca` | `hm-security` | Revisão defensiva de arquivos, dados, permissões e integrações |
+| `qa-engineer` | `qa-produto` | `hm-qa` | Testes e validação solicitados, com evidências e lacunas |
+| `release-engineer` | `engenheiro-deploy` | `hm-deploy`, `hm-security`, `hm-qa` | Ambiente, reprodutibilidade e preparação de publicação |
+
+Emil continua obrigatório nas tarefas de interface. Na etapa 2.12, engenharia trabalhou no editor e segurança revisou o tratamento de arquivos e dados. A revisão foi estática e limitada a esse escopo. QA e publicação permanecem pendentes.
+
+**Decisão da etapa 2.13.** Cada biblioteca recebe os quatro agentes e as quatro skills HM uma única vez. A Oficina mantém registros homônimos e preserva renomeações e exclusões, inclusive se todos os modelos forem removidos. A [migração local](migracao-local-v3.md) explica como identificar bibliotecas anteriores sem marcador.
+
 ## 5. Armazenamento e operação atual
 
 A aplicação pode ser executada localmente com `npm.cmd ci` e `npm.cmd run dev:local`, em `http://localhost:4173`. Dados do navegador ficam separados por origem, incluindo host e porta. Trocar de endereço pode aparentar uma biblioteca vazia porque abre outro armazenamento.
@@ -94,28 +145,54 @@ Não há autenticação, banco de dados remoto, sincronização em nuvem, execu�
 ## 6. Decisões de produto já estabelecidas
 
 1. Usar componentes do shadcn/ui para padronizar inputs, botões, diálogos e menus, mantendo cores e tipografia atuais.
-2. Apoiar a criação de skills e agentes com opções manual, texto livre e importação Markdown.
+2. Apoiar a criação de skills, agentes e personas com opções manual, texto livre e importação Markdown.
 3. Reservar a geração assistida por IA para uma fase futura. O texto livre atual não promete ou inicia uma chamada a modelo.
 4. Manter UUIDs v4 e timestamps padronizados em entidades locais, preparando o mapeamento futuro para PostgreSQL/Supabase.
 5. Tratar vínculos escolhidos em etapas como prioritários quando também há skills associadas diretamente ao agente.
 6. Aplicar a skill `emil-design-eng` em trabalhos de design, análise visual e experiência de uso deste projeto.
 
-## 7. Roadmap pendente
+## 7. Etapas e critérios de aceite
 
-As próximas etapas listadas abaixo são propostas para continuar o trabalho. As duas últimas não têm estimativa, provedor ou arquitetura aprovada.
+As etapas 2.11 a 2.13 registram as entregas locais e os limites da validação. As fases 3.x são propostas sem cronograma aprovado.
 
 | Etapa | Escopo proposto | Estado |
 | --- | --- | --- |
-| 2.11 | Analisar a página de Personas Sintéticas com a skill do Emil e apresentar recomendações antes de implementar | Próxima análise sugerida; aguardando avaliação do PRD |
-| 2.12 | Refinar biblioteca, painel e modal de Personas Sintéticas após analisar e revisar as recomendações | Pendente |
-| 2.13 | Revisar fluxo integrado de Skills, Agentes, Personas, Workflows e Projetos e concluir uma execução real de workflow no Codex | Pendente |
-| 3.0 | Criar o banco PostgreSQL no Supabase, autenticação, políticas de acesso, chaves estrangeiras e migração/sincronização dos dados locais | Pendente; não há envio remoto implementado |
+| 2.11 | Analisar a página de Personas Sintéticas com a skill do Emil e apresentar recomendações antes de implementar | Análise aprovada |
+| 2.12 | Refinar biblioteca, painel e modal de Personas Sintéticas | Implementada e exercitada no Chrome, incluindo busca, ordenação, foco, edição, descarte e vínculos |
+| 2.13 | Revisar fluxo integrado de Skills, Agentes, Personas, Workflows e Projetos e concluir uma execução real de workflow no Codex | Validação local concluída com ressalva. Seleção, recusa e recuperação nativas verificadas. Duas execuções por leitura explícita e uma pelo nome com gravação assistida |
+| 3.0 | Banco PostgreSQL Supabase, autenticação, políticas e migração/sincronização dos dados locais | Esquema das nove tabelas, RLS e 16 verificações SQL concluídos. Auth e integração com o app pendentes. Ver [configuração da fase 3.0](supabase-fase-3.0.md) |
 | 3.1 | Criar assistência por IA para transformar uma descrição em linguagem natural em uma skill revisável e editável | Futuro; requer escolha de provedor, execução segura no servidor e experiência para revisar o resultado |
 | 3.2 | Definir publicação e operação fora da máquina local, com configuração de ambientes e recuperação dos dados | Pendente; hospedagem e política de cópias ainda precisam ser decididas |
 
-### 7.1 Validação pendente de projetos e workflows
+### 7.1 Etapa 2.13 — roteiro de validação integrada
 
-O objetivo é confirmar, em uma execução real no Codex, que um workflow instalado é descoberto, que suas dependências estão disponíveis e que as entregas de cada etapa são gravadas sem substituir arquivos prévios. Uma tentativa local anterior não completou a execução por uma falha do executor do Codex no Windows. A descoberta de dependências instaladas separadamente também precisa ser avaliada nesse teste.
+O objetivo foi confirmar que um workflow instalado é descoberto, que suas dependências incorporadas estão disponíveis e que as entregas de cada etapa são gravadas sem substituir arquivos prévios. A skill foi encontrada pelo catálogo do Codex e invocada pelo nome. O shell interno do Codex falhou no Windows, por isso a gravação da terceira execução foi assistida pelo processo chamador.
+
+Usar dados fictícios em uma biblioteca de teste e uma pasta de destino controlada. Manter a origem original da biblioteca em uso. Registrar versão do navegador, origem, versão do código, resultado esperado e observado, evidência e pendência de cada cenário.
+
+| Ordem | Cenário a executar | Critério de aceite |
+| --- | --- | --- |
+| 1 | Abrir uma cópia da biblioteca v3 anterior e uma biblioteca nova | UUIDs, textos e vínculos antigos permanecem. Os modelos HM aparecem com os vínculos esperados uma única vez. Reabrir preserva exclusões e renomeações |
+| 2 | Criar personas pelos três modos, editar, duplicar, exportar e reimportar em outra biblioteca | Campos, cor e notas sobrevivem ao ciclo. Nome repetido, YAML inválido e arquivo acima de 1 MB recebem mensagem útil sem alterar dados |
+| 3 | Pesquisar, ordenar, mudar a visualização, abrir o painel e cancelar a edição | Conferir teclado, foco, toque, tela estreita, movimento reduzido, lista vazia e busca sem resultados. O descarte exige confirmação quando há alterações |
+| 4 | Criar uma persona dentro da etapa, usá-la nos dois modos e tentar excluí-la | A etapa correta recebe o vínculo. O painel mostra o uso. A exclusão fica bloqueada até remover os vínculos. Uma falha de gravação preserva o rascunho |
+| 5 | Montar um workflow com agente, várias skills e etapas dependentes | A skill da etapa tem prioridade e aparece uma vez. A etapa seguinte recebe a entrega correta. As notas de origem não aparecem no arquivo compilado. Vínculos pendentes impedem exportação |
+| 6 | Instalar em dois projetos, reinstalar, alterar um arquivo externamente e revogar a permissão de pasta | Os projetos ficam independentes. A aplicação preserva alterações externas e explica como recuperar o acesso. Conferir também o caminho manual |
+| 7 | Executar o cenário do portfólio no Codex e repetir com resultados existentes | Confirmar descoberta, dependências, uso da primeira entrega na segunda e preservação dos resultados anteriores |
+
+**Cenário de referência validado.** Na terceira execução em `Portfolio - Juliano`, invocar `$revisao-portfolio` com um briefing de revisão da página inicial sem passar os nomes das etapas ou dos agentes. O Codex executou Product Designer com Emil e Redator com Síntese de pesquisa. As entregas foram gravadas em `resultados/revisao-portfolio/execucao-03/` com criação exclusiva. Os seis arquivos existentes mantiveram seus hashes. A skill está instalada manualmente. A instalação feita pela Oficina foi validada em projetos de teste separados.
+
+**Dependências.** O compilador incorpora texto das skills. Scripts e recursos auxiliares permanecem na origem. Os dois briefings do portfólio puderam ser executados com as instruções incorporadas. Para novos workflows, o compilador orienta o uso de subpastas numeradas quando houver entregas anteriores.
+
+**Evidências da etapa 2.13.** Os 20 testes de `npm.cmd test` passaram. O comando `npm.cmd run build` processou 2.699 módulos. O maior arquivo JavaScript teve 217,47 kB e 67,73 kB em gzip. Não há scripts de lint ou verificação de tipos no `package.json`. A aprovação de produto cabe ao responsável pela Oficina.
+
+### 7.2 Decisões e entregas futuras
+
+| Fase | Decisão em aberto | Evidência esperada para concluir |
+| --- | --- | --- |
+| 3.0 — Supabase | Escolher autenticação, política de conflitos e exclusões, recuperação e comportamento offline | Migrações SQL das nove tabelas, incluindo `personas.profile` em JSONB. Importação repetível sem duplicação, contagens e relações conferidas, restauração comprovada e isolamento entre dois usuários e uma sessão anônima |
+| 3.1 — IA | Definir provedor, modelo, orçamento, retenção e dados permitidos | Rascunho de skill gerado no servidor, editável e descartável. Nenhuma gravação sem ação do usuário. Tratar indisponibilidade e limites. Avaliar agentes e personas em escopo posterior |
+| 3.2 — Publicação | Escolher hospedagem, ambientes, cópias de segurança e reversão | Instalação reproduzível, revisão de segurança e QA, restauração e reversão demonstradas. Orientar transferência dos dados locais para a nova origem e nova autorização de pastas |
 
 ## 8. Requisitos para a assistência por IA futura
 
