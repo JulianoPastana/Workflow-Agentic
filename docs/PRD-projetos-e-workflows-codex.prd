@@ -1,7 +1,7 @@
 # PRD — Oficina: Projetos e workflows no Codex
 
-**Atualizado:** 19 de dezembro de 2026
-**Status:** implementação em andamento; teste de execução no Codex pendente
+**Atualizado:** 20 de dezembro de 2026
+**Status:** concluído e consolidado no [PRD geral da Oficina](PRD-oficina-workflow-studio.prd) (validação integrada na etapa 2.13, entregáveis por etapa na 2.14, Cofre Supabase na 3.0a e acionador CLI `oficina` na Etapa C)
 **Produto:** Oficina — Workflow Studio
 
 ## 1. Resumo

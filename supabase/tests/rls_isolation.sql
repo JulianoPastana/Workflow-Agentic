@@ -36,8 +36,8 @@ begin
     insert into public.personas (id, owner_id, name, profile) values (pe, a, 'gestora-ocupada', '{"color":"mint","age":"42"}');
     insert into public.agent_skills (id, owner_id, agent_id, skill_id) values (gen_random_uuid(), a, ag, sk);
     insert into public.workflows (id, owner_id, name) values (wf, a, 'revisao-portfolio');
-    insert into public.workflow_steps (id, owner_id, workflow_id, position, title, agent_id, skill_id, persona_id, role)
-      values (s1, a, wf, 0, 'Revisar', ag, sk, pe, 'contexto'), (s2, a, wf, 1, 'Sintetizar', ag, null, null, '');
+    insert into public.workflow_steps (id, owner_id, workflow_id, position, title, agent_id, skill_id, persona_id, role, deliverable_type, deliverable_notes)
+      values (s1, a, wf, 0, 'Revisar', ag, sk, pe, 'contexto', 'figma', 'Revisar hero mobile'), (s2, a, wf, 1, 'Sintetizar', ag, null, null, '', 'briefing', null);
     insert into public.workflow_step_dependencies (id, owner_id, step_id, depends_on_id) values (gen_random_uuid(), a, s2, s1);
     insert into public.projects (id, owner_id, name) values (pr, a, 'Portfolio - Juliano');
     insert into public.project_workflows (id, owner_id, project_id, workflow_id, path) values (gen_random_uuid(), a, pr, wf, 'revisao-portfolio');
@@ -87,6 +87,13 @@ begin
     res := res || 'FALHA 06 A transferiu registro para B'::text;
   exception when others then
     res := res || ('ok    06 A não transfere registro para B (' || sqlstate || ')');
+  end;
+
+  begin
+    update public.workflow_steps set deliverable_type = 'modo-invalido' where id = s1;
+    res := res || 'FALHA 17 deliverable_type inválido foi aceito'::text;
+  exception when others then
+    res := res || ('ok    17 deliverable_type inválido recusado (' || sqlstate || ')');
   end;
 
   begin

@@ -63,6 +63,7 @@ svg {
 .rail,
 .rail-links,
 .rail-link,
+.rail-end,
 .topbar,
 .top-actions,
 .button,
@@ -252,7 +253,8 @@ h3 {
 }
 
 em,
-.skill-chip {
+.skill-chip,
+.deliverable-chip {
   font-style: normal;
   padding: 3px 7px;
   border-radius: 6px;
@@ -264,6 +266,18 @@ em,
   justify-self: start;
   background: #d6f8ea;
   color: #13583f
+}
+
+.deliverable-chip {
+  justify-self: start;
+  background: #e8effd;
+  color: #1945a8;
+  font-weight: 500
+}
+
+.deliverable-chip.code {
+  background: #fef1dc;
+  color: #7c4700
 }
 
 .port {
@@ -377,7 +391,15 @@ select {
   width: 100%;
   justify-content: center;
   color: #121514;
-  margin: 14px 0 10px
+  margin: 14px 0 8px
+}
+
+.copy-trigger {
+  width: 100%;
+  justify-content: center;
+  border: 1px solid #303834;
+  color: #eef3f0;
+  margin-bottom: 10px
 }
 
 .run-card p {
@@ -422,6 +444,11 @@ select {
     background: #66e6b7
   }
 
+  .copy-trigger:hover {
+    background: #1e2421;
+    border-color: #49544e
+  }
+
   .node-content:hover {
     border-color: var(--blue)
   }
@@ -448,7 +475,7 @@ select {
   }
 
   .rail {
-    justify-content: center
+    justify-content: space-between
   }
 
   .rail-links {
@@ -583,7 +610,8 @@ details {
 
 .title-block,
 .node-chip,
-.skill-chip {
+.skill-chip,
+.deliverable-chip {
   overflow-wrap: anywhere;
   min-width: 0;
   max-width: 100%
