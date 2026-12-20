@@ -5,7 +5,7 @@ Projeto: `Worklow-Agentic` (`uvzjobcpdpbhrscgytyl`, us-east-1, Postgres 17).
 | Pasta | Conteúdo |
 | --- | --- |
 | `migrations/` | Migrações SQL versionadas. O nome de cada arquivo coincide com a versão registrada no projeto remoto. |
-| `tests/rls_isolation.sql` | 16 verificações de isolamento e integridade. Roda numa transação e desfaz tudo. Cole no SQL Editor e confira se todas as linhas começam com `ok`. |
+| `tests/rls_isolation.sql` | 17 verificações de isolamento e integridade (incluindo `deliverable_type`). Roda numa transação e desfaz tudo. Cole no SQL Editor e confira se todas as linhas começam com `ok`. |
 
 ## Modelo
 
@@ -23,8 +23,11 @@ Nove tabelas em `public`, iguais ao contrato de `src/supabaseRows.js`: `skills`,
 - `anon` não tem privilégios. `authenticated` tem só `select`, `insert`, `update` e `delete`. `TRUNCATE` foi revogado porque ignora a RLS.
 - RLS fica ativa em todas as tabelas, com uma política por operação e `owner_id = auth.uid()`.
 - Uma política restritiva bloqueia sessões anônimas (`is_anonymous`).
-- O navegador usa somente `VITE_SUPABASE_URL` e `VITE_SUPABASE_PUBLISHABLE_KEY`. Veja `.env.example`.
+- O navegador e o CLI `oficina` usam somente `VITE_SUPABASE_URL` e `VITE_SUPABASE_PUBLISHABLE_KEY` (`sb_publishable_...`, com bloqueio ativo contra `sb_secret_*` e JWTs `service_role`). Veja `.env.example`.
+- Operação em modo **dono único**: apenas a conta do proprietário existe no Supabase Auth (`flowType: 'pkce'`), com novos cadastros públicos desativados (*Allow new users to sign up* desligado).
 
-## Ordem de envio
+## Ordem de sincronização (`src/cloudSync.js`)
 
-skills, agents, personas → agent_skills, workflows, projects → workflow_steps → workflow_step_dependencies, project_workflows. Para exclusões, use a ordem inversa.
+1. Poda de vínculos/etapas removidos: `project_workflows`, `workflow_step_dependencies`, `workflow_steps`, `agent_skills`.
+2. `upsert` por `id`: `skills`, `agents`, `personas` → `agent_skills`, `workflows`, `projects` → `workflow_steps` → `workflow_step_dependencies`, `project_workflows`.
+3. Poda de entidades-raiz removidas (`projects`, `workflows`, `personas`, `agents`, `skills`) e conferência das contagens por `owner_id` (preservando `projects` remotos quando o navegador local não tem pastas vinculadas no `IndexedDB`).

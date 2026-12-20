@@ -24,7 +24,7 @@ export function supabaseRows(snapshot,projects,ownerId){
     workflows:['name','description'],
     projects:['name'],
     agent_skills:['agent_id','skill_id'],
-    workflow_steps:['workflow_id','position','title','agent_id','skill_id','persona_id','role','tone','x','y'],
+    workflow_steps:['workflow_id','position','title','agent_id','skill_id','persona_id','role','deliverable_type','deliverable_notes','tone','x','y'],
     workflow_step_dependencies:['step_id','depends_on_id'],
     project_workflows:['project_id','workflow_id','path']
   }

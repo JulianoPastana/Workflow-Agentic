@@ -3,9 +3,11 @@ import { createRoot } from 'react-dom/client'
 import { createPortal, flushSync } from 'react-dom'
 import { Plus } from 'lucide-react'
 import { Input } from './components/ui/input'
+import { Textarea } from './components/ui/textarea'
 import { Button } from './components/ui/button'
 import { Choice } from './Choice'
 import { personaDetails } from './personaFields.js'
+import { DELIVERABLE_OPTIONS, deliverableMeta, MAX_DELIVERABLE_NOTES } from './deliverables.js'
 
 function StageFields({step,types,list,resource,updateSelected,edit}){
   const [values,setValues]=useState({...step,unresolved:{...step.unresolved}})
@@ -26,7 +28,7 @@ function StageFields({step,types,list,resource,updateSelected,edit}){
   }
   return <>
     <label className="field-label">Nome da etapa
-      <Input id="step-title" className="h-10" defaultValue={step.title} onChange={event=>updateSelected('title',event.target.value)}/>
+      <Input id="step-title" className="h-10" maxLength={200} defaultValue={step.title} onChange={event=>updateSelected('title',event.target.value)}/>
     </label>
     {Object.entries(types).map(([key,[,label]])=><div key={key}>
       <label className="field-label" htmlFor={'step-'+key}>{key==='skill'&&assigned.length?'Skill prioritária':label}</label>
@@ -48,6 +50,16 @@ function StageFields({step,types,list,resource,updateSelected,edit}){
     {persona && <span className="hint" role="status">{values.role==='simula'
       ? 'O agente responde como a persona. As respostas são hipóteses, não evidências de pesquisa.'
       : 'O agente considera o perfil na análise sem falar em nome da persona.'}</span>}
+    <label className="field-label" htmlFor="step-deliverable-type">Entrega e modo de ação</label>
+    <Choice id="step-deliverable-type" label="Entrega e modo de ação" value={values.deliverable_type || ''}
+      options={DELIVERABLE_OPTIONS} onChange={value=>change('deliverable_type',value)}/>
+    <span className="hint" role="status">{deliverableMeta(values.deliverable_type).hint}</span>
+    <label className="field-label" htmlFor="step-deliverable-notes">Especificação da entrega (opcional)
+      <Textarea id="step-deliverable-notes" className="min-h-20 resize-y" maxLength={MAX_DELIVERABLE_NOTES}
+        placeholder={deliverableMeta(values.deliverable_type).placeholder}
+        defaultValue={step.deliverable_notes || ''}
+        onChange={event=>change('deliverable_notes',event.target.value)}/>
+    </label>
   </>
 }
 
@@ -56,13 +68,13 @@ export function mountWorkflowControls({flows,switchFlow,addStep,saveFlow,...prop
   flushSync(()=>root.render(<>
     <Choice label="Workflow atual" id="switch" value={flows[0].id}
       options={flows.map(f=>[f.id,f.name])} onChange={id=>queueMicrotask(()=>switchFlow(id))}/>
-    <Button variant="link" data-edit="flow" data-index="0" onClick={()=>props.edit('flow',0)}>Editar fluxo</Button>
-    <Button variant="link" data-create="flow" onClick={()=>props.edit('flow')}><Plus/>Novo fluxo</Button>
+    <Button variant="link" data-edit="flow" data-index="0" onClick={event=>props.edit('flow',0,{origin:event.currentTarget})}>Editar fluxo</Button>
+    <Button variant="link" data-create="flow" onClick={event=>props.edit('flow',undefined,{origin:event.currentTarget})}><Plus/>Novo fluxo</Button>
     {createPortal(<>
       <Button size="lg" variant="outline" id="add-step" onClick={addStep}><Plus/>Etapa</Button>
       <Button size="lg" id="save" onClick={saveFlow}>Salvar fluxo</Button>
     </>,document.querySelector('#flow-actions'))}
-    {props.step && createPortal(<StageFields {...props}/>,document.querySelector('#stage-fields'))}
+    {props.step && createPortal(<StageFields key={props.step.id} {...props}/>,document.querySelector('#stage-fields'))}
   </>))
   return ()=>root.unmount()
 }

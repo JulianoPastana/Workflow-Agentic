@@ -2,24 +2,25 @@
 
 **Atualizado:** 20 de dezembro de 2026  
 **Projeto Supabase:** `Worklow-Agentic` (`uvzjobcpdpbhrscgytyl`, `us-east-1`, PostgreSQL 17)  
-**Estado:** esquema, políticas RLS, integridade relacional e suíte SQL concluídos e validados no banco; autenticação e integração no frontend pendentes.
+**Estado:** Fase **3.0a concluída** — esquema das 9 tabelas, migration de entregáveis (`20261220172355`), 45 políticas RLS, suíte SQL (`17/17 ok`), Cofre Pessoal no frontend (`src/CloudVault.jsx`), CLI global (`bin/oficina.mjs`) e conta única do proprietário com signups públicos bloqueados no Supabase Auth.
 
 ---
 
 ## 1. Visão geral
 
-Este documento registra o que já foi configurado no banco de dados da Oficina para a **Fase 3.0** do [PRD principal](PRD-oficina-workflow-studio.prd), as decisões já tomadas e o roteiro do que falta para conectar a aplicação local à nuvem sem tocar nos fluxos locais enquanto a etapa 2.13 é validada.
+Este documento registra a arquitetura implementada no banco de dados e no cliente da Oficina para a **Fase 3.0a (Cofre Pessoal)** do [PRD principal](PRD-oficina-workflow-studio.prd), operando em modo **dono único (single-owner)** e preparando a base para futuras soluções com IA via Supabase Edge Functions (**Etapa D / Fase 3.1**).
 
 | Frente | Estado | Onde está |
 | --- | --- | --- |
 | Esquema das 9 tabelas (`supabaseRows.js`) | Concluído | [20261220162524_oficina_schema.sql](../supabase/migrations/20261220162524_oficina_schema.sql) |
 | Proteção de vínculos e endurecimento de função | Concluído | [20261220164256_protect_linked_skills_and_rls_fn.sql](../supabase/migrations/20261220164256_protect_linked_skills_and_rls_fn.sql) |
-| Testes SQL de isolamento e integridade (16 cenários) | Concluído (`16/16 ok`) | [rls_isolation.sql](../supabase/tests/rls_isolation.sql) |
+| Colunas de entregáveis da Etapa A (`deliverable_type`, `deliverable_notes`) em `workflow_steps` | Concluído | [20261220172355_workflow_step_deliverables.sql](../supabase/migrations/20261220172355_workflow_step_deliverables.sql) |
+| Testes SQL de isolamento e integridade (17 cenários) | Concluído (`17/17 ok`) | [rls_isolation.sql](../supabase/tests/rls_isolation.sql) |
 | Modelo de variáveis públicas e proteção no Git | Concluído | [.env.example](../.env.example), [.gitignore](../.gitignore) |
 | Guia rápido da pasta `supabase/` | Concluído | [supabase/README.md](../supabase/README.md) |
-| Autenticação (Auth + tela/fluxo de sessão) | Pendente | — |
-| Cliente `@supabase/supabase-js` e envio inicial (backup/importação) | Pendente | — |
-| Restauração e sincronização contínua (conflitos/exclusões) | Pendente | — |
+| Autenticação PKCE de dono único e Cofre Pessoal no frontend (`@supabase/supabase-js` sob demanda) | Concluído | [src/cloudSync.js](../src/cloudSync.js), [src/CloudVault.jsx](../src/CloudVault.jsx) |
+| Integração do Cofre no CLI global (`oficina login` e `oficina pull`) | Concluído | [bin/oficina.mjs](../bin/oficina.mjs) |
+| Usuário proprietário criado, `http://localhost:4173` configurado e signups públicos desativados | Concluído | Painel Supabase → Authentication |
 
 ---
 
@@ -36,7 +37,7 @@ Foram criadas as nove tabelas em `public`, espelhando exatamente a saída de [sr
 | `personas` | `name`, `description`, `instructions`, `profile` | `profile` em `jsonb` opcional (objeto até 256 KB); `null` preserva perfis legados |
 | `agent_skills` | `agent_id`, `skill_id` | `unique (agent_id, skill_id)`; impede duplicar vínculo no mesmo agente |
 | `workflows` | `name`, `description` | Nome obrigatório; descrição opcional |
-| `workflow_steps` | `workflow_id`, `position`, `title`, `agent_id`, `skill_id`, `persona_id`, `role`, `tone`, `x`, `y` | Vínculos opcionais em rascunho; `role` em `''`, `'contexto'` ou `'simula'`; `(workflow_id, position)` único e `deferrable initially deferred` para reordenação em lote |
+| `workflow_steps` | `workflow_id`, `position`, `title`, `agent_id`, `skill_id`, `persona_id`, `role`, `deliverable_type`, `deliverable_notes`, `tone`, `x`, `y` | Vínculos opcionais em rascunho; `role` em `''`, `'contexto'` ou `'simula'`; `deliverable_type` restrito aos 5 modos de entrega e `deliverable_notes` até 2.000 caracteres; `(workflow_id, position)` único e `deferrable initially deferred` |
 | `workflow_step_dependencies` | `step_id`, `depends_on_id` | `unique (step_id, depends_on_id)`, `step_id <> depends_on_id` e gatilho que exige mesmo workflow e etapa anterior |
 | `projects` | `name` | Guarda apenas metadados sincronizáveis do projeto |
 | `project_workflows` | `project_id`, `workflow_id`, `path` | `unique (project_id, path)`; `path` validado como slug (`^[a-z0-9][a-z0-9-]{0,63}$`) |
@@ -75,53 +76,31 @@ Todas as tabelas possuem `id uuid primary key`, `owner_id uuid not null default 
 1. **`public.rls_auto_enable()`:** permissão de execução pública revogada na segunda migration.
 2. **Limite de tamanho de `name`:** mantido em `200` caracteres no banco até concluir a primeira importação real das bibliotecas locais; após validar que nenhum perfil legado excede 60 caracteres, pode ser estreitado em migration própria se desejado.
 3. **Vínculo `agent_skills -> skills`:** alterado para bloquear exclusão no banco (`NO ACTION`), alinhado ao comportamento da interface.
+4. **Modo dono único (single-owner):** usuário proprietário criado no painel Auth com *Allow new users to sign up* desativado no servidor e `shouldCreateUser: false` + `flowType: 'pkce'` no cliente.
+5. **Sincronização em 3 fases e proteção de projetos locais:** `uploadLibraryToCloud` (`src/cloudSync.js`) remove vínculos/etapas obsoletos (`CHILD_DELETE_ORDER`), faz `upsert` das 9 tabelas em ordem de FKs (`UPLOAD_ORDER`), remove raízes obsoletas (`ROOT_DELETE_ORDER`) e confere contagens filtrando explicitamente `owner_id`. Se o navegador atual não possuir pastas locais vinculadas no `IndexedDB`, metadados de `projects` e `project_workflows` na nuvem são preservados intactos.
+6. **Bloqueio de credenciais privilegiadas no cliente:** `validatePublicSupabaseConfig` rejeita tanto `sb_secret_*` quanto JWTs legados `eyJ...` cujo payload Base64URL não tenha `role === 'anon'`.
 
 ### 2.5 Verificações executadas
 
-- [supabase/tests/rls_isolation.sql](../supabase/tests/rls_isolation.sql): **16 verificações aprovadas** em transação com `ROLLBACK` (gravação nas 9 tabelas, `owner_id` padrão, bloqueio de dependência invertida, reordenação em lote, bloqueio de exclusão de agente em etapa e de skill em agente, bloqueio de transferência de `owner_id`, bloqueio de `TRUNCATE`, isolamento total de leitura/edição/exclusão/inserção/FK/upsert entre usuário A e usuário B, bloqueio de sessão anônima e bloqueio do papel `anon`).
+- [supabase/tests/rls_isolation.sql](../supabase/tests/rls_isolation.sql): **17 verificações aprovadas** em transação com `ROLLBACK` (incluindo validação de `deliverable_type`, isolamento total entre usuário A, usuário B, sessão anônima e papel `anon`).
+- **Suíte Node (`npm.cmd test`):** **25/25 testes aprovados** (incluindo `tests/deliverables.test.js` e `tests/cloudSync.test.js`).
+- **Build de produção (`npm.cmd run build`):** aprovado em `661 ms` com carregamento sob demanda do Cofre (`17,01 kB`) e do SDK Supabase (`219,16 kB`, abaixo do limite de `500 kB`).
 - **Supabase Security Advisor:** `0` alertas ativos.
-- **Estado dos dados remotos:** `0` registros residuais de teste.
+- **Auditoria HM:** revisado por `security-auditor` (`hm-security`) e `qa-engineer` (`hm-qa`), com todas as correções incorporadas.
 
 ---
 
-## 3. O que falta fazer
+## 3. Próximas evoluções (Pós-Fase 3.0a)
 
-### 3.1 Decisões pendentes antes do código de integração
+### 3.1 Etapa D (Fase 3.1) — Soluções com IA via Supabase Edge Functions
 
-1. **Método de autenticação:** definir o provedor inicial no Supabase Auth:
-   - *Opção recomendada para início rápido:* **Magic Link / OTP por e-mail** (sem gestão de senha; permite desativar novos cadastros após criar a conta principal enquanto o uso for individual).
-   - *Alternativa:* **OAuth com GitHub** (exige criar OAuth App no GitHub e configurar Client ID/Secret no painel do Supabase).
-2. **Modelo de operação inicial (em duas etapas sugeridas):**
-   - **Fase 3.0a — Backup e restauração autenticados (manual):** `localStorage` e `IndexedDB` continuam como fonte principal; o usuário entra na conta e aciona o envio idempotente ou a restauração explícita.
-   - **Fase 3.0b — Sincronização contínua:** o Supabase passa a coordenar múltiplas sessões/máquinas, exigindo política de conflito e propagação de exclusões.
+Com o Cofre Pessoal e a sessão autenticada prontos, o próximo passo é usar **Supabase Edge Functions + Secrets** para recursos assistidos por IA sem expor chaves de provedores LLM no navegador:
+- [ ] Definir provedor e modelo inicial (ex.: OpenAI, Anthropic ou Gemini) e guardar a chave exclusivamente nos segredos de Edge Functions.
+- [ ] Validar o JWT da sessão do proprietário na Edge Function antes de qualquer chamada ao modelo.
+- [ ] Implementar geração/refinamento assistido de `SKILL.md` (e apoio opcional a agentes/workflows) sempre exibindo rascunho editável e descartável antes de salvar.
 
-### 3.2 Configuração de ambiente e Auth no painel do Supabase
+### 3.2 Fase 3.0b (Opcional) — Sincronização automática contínua
 
-- [ ] Configurar em **Authentication → URL Configuration** a `Site URL` e Redirect URLs locais (`http://localhost:4173`).
-- [ ] Habilitar apenas o provedor de login escolhido e revisar confirmação de e-mail / bloqueio de signups abertos conforme o uso pretendido.
-- [ ] Copiar [.env.example](../.env.example) para `.env.local` (ignorado pelo Git) e preencher `VITE_SUPABASE_PUBLISHABLE_KEY` com a chave publicável (`sb_publishable_...`) do painel (**Project Settings → API Keys**). Nunca usar `service_role` ou `sb_secret_*`.
-
-### 3.3 Implementação no aplicativo (Fase 3.0a — Envio e restauração)
-
-- [ ] **Instalar `@supabase/supabase-js` com versão fixada** no `package.json` e `package-lock.json` comprometido.
-- [ ] **Carregar o cliente Supabase sob demanda (dynamic import)** apenas quando o usuário abrir a área de conta/sincronização, mantendo todos os chunks abaixo do limite de 500 kB sem compressão (seção 9 do PRD).
-- [ ] **Criar fluxo de sessão na interface** (entrar, estado autenticado, sair e tratamento de configuração ausente quando `.env.local` não existir, preservando o funcionamento 100% local).
-- [ ] **Fluxo de envio inicial seguro** (seção 10.3 do PRD):
-  1. Validar o snapshot local com `supabaseRows(snapshot, projects, user.id)` antes de iniciar (bloqueando vínculos `unresolved` ou instalações órfãs com mensagem clara).
-  2. Gerar/oferecer cópia local recuperável antes da primeira sincronização e exibir resumo com a contagem de registros a enviar.
-  3. Executar `upsert` autenticado por `id` na ordem das chaves estrangeiras:
-     `skills`, `agents`, `personas` → `agent_skills`, `workflows`, `projects` → `workflow_steps` → `workflow_step_dependencies`, `project_workflows`.
-  4. Conferir contagens e relações no retorno e manter os dados locais intactos.
-- [ ] **Fluxo de restauração:** baixar os registros das nove tabelas do usuário autenticado, reconstruir o formato `oficina-v3` validado por `validateSnapshot`, preservar ou solicitar nova vinculação das pastas locais no IndexedDB (já que handles de diretório não existem na nuvem) e exigir confirmação antes de substituir uma biblioteca local não vazia.
-
-### 3.4 Evolução para sincronização contínua (Fase 3.0b, se adotada)
-
-- [ ] Definir regra de conflito baseada em `updated_at` (e aviso quando houver divergência relevante).
-- [ ] Tratar exclusões entre dispositivos (ex.: migration adicionando `deleted_at timestamptz` ou remoção explícita na ordem inversa das dependências).
-- [ ] Definir fila/comportamento offline quando a rede falhar.
-
-### 3.5 Verificação final exigida pelo PRD antes de concluir a 3.0
-
-- [ ] Testar pela aplicação/cliente com **dois usuários reais de teste e uma sessão sem login**, comprovando o isolamento via Data API (PostgREST).
-- [ ] Comprovar importação repetida (idempotência sem duplicar linhas) e restauração completa em perfil limpo do navegador.
-- [ ] Rodar `npm.cmd test`, `npm.cmd run build` (registrando os maiores chunks sem compressão e gzip) e scanner de segredos nos arquivos antes de qualquer commit/push.
+A Fase 3.0a já resolve backup, restauração entre navegadores e distribuição rápida para projetos via `oficina pull`. Caso no futuro você passe a editar simultaneamente em mais de uma máquina e deseje sync em segundo plano:
+- [ ] Encapsular o sync de 3 fases em uma função RPC Postgres transacional (`sync_library(payload jsonb)`).
+- [ ] Definir política automática de conflito por `updated_at` e fila offline.

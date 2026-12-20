@@ -1,6 +1,7 @@
-import {openLibrary,entity,resourceFields,editorValues,resourceTable} from './storage.js'
+import {openLibrary,entity,resourceFields,editorValues,resourceTable,VALID_TONES} from './storage.js'
 import {migrateProjects} from './projectStorage.js'
-import {personaBrief} from './personaFields.js'
+import {deliverableChip} from './deliverables.js'
+import {compileWorkflow,workflowSlug} from './workflowCompiler.js'
 import { buttonVariants } from './components/ui/button-variants.js'
 import {hmSkills,hmAgents} from './hmSkills.js'
 import './theme.css'
@@ -11,6 +12,7 @@ const icons = {
   agents: '<svg viewBox="0 0 24 24"><rect x="4" y="7" width="16" height="12" rx="3"/><path d="M9 12h.01M15 12h.01M9 16h6M12 4v3"/></svg>',
   personas: '<svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3.5 19a5.5 5.5 0 0 1 11 0M16 5a3 3 0 0 1 0 6m1.5 3.5a5 5 0 0 1 3 4.5"/></svg>',
   workflows: '<svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/><path d="M10 6.5h2a2 2 0 0 1 2 2v5.5"/></svg>',
+  cloud: '<svg viewBox="0 0 24 24"><path d="M17.5 19H7a4.5 4.5 0 0 1-.8-8.93A6 6 0 0 1 17.8 8.2 4 4 0 0 1 17.5 19Z"/></svg>',
   plus: '<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>',
   arrow: '<svg viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>',
   dots: '<svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg>'
@@ -66,12 +68,22 @@ try {
   document.querySelector('#app').textContent='Não foi possível abrir a biblioteca. Os dados anteriores foram preservados. Não limpe os dados do site. '+error.message
   throw error
 }
-const library=saved.library
+let library=saved.library
 let state=saved.current
 let others=saved.others
 let activeSection = 'Workflows'
 let selectedId = state.steps[0]?.id
 let zoom = 100
+
+function reloadFromStorage(message){
+  saved=openLibrary(localStorage,collections,seed,{skills:hmSkills,agents:hmAgents})
+  library=saved.library
+  state=saved.current
+  others=saved.others
+  selectedId=state.steps[0]?.id
+  render()
+  if(message) toast(message,true)
+}
 function persist(){
   try { saved.save({library,current:state,others}); return true }
   catch(error){
@@ -121,7 +133,12 @@ function render(focusName) {
               ${icons[icon]}<span>${label === 'Personas Sintéticas' ? 'Personas' : label}</span>
             </button>`).join('')}
         </div>
-        <div class="local">Oficina · Workflow Studio</div>
+        <div class="rail-end">
+          <button class="button soft vault-trigger ${buttonVariants({variant:'outline',size:'sm'})}" id="open-vault" type="button" aria-label="Abrir cofre na nuvem">
+            ${icons.cloud}<span>Cofre</span>
+          </button>
+          <div class="local">Oficina · Workflow Studio</div>
+        </div>
       </nav>
 
       <main class="main-area">
@@ -133,7 +150,10 @@ function render(focusName) {
     if(generation!==renderGeneration) return
     unmountControls=mountWorkflowControls({flows:[state,...others],step:selected,types,list,resource,updateSelected,switchFlow,edit,addStep,
       saveFlow:()=>{if(persist()) toast('Workflow salvo neste navegador.')}})
-    if(focusName && selected?.persona_id===focusName) document.querySelector('#step-persona')?.focus()
+    if(focusName==='#step-title') document.querySelector('#step-title')?.focus()
+    else if(focusName && selected?.persona_id===focusName) document.querySelector('#step-persona')?.focus()
+    else if(focusName && selected?.agent_id===focusName) document.querySelector('#step-agent')?.focus()
+    else if(focusName && selected?.skill_id===focusName) document.querySelector('#step-skill')?.focus()
   })
   bindEvents()
   const kind=Object.keys(types).find(key=>types[key][0]===activeSection)
@@ -153,7 +173,7 @@ function render(focusName) {
       if(controller.signal.aborted || generation!==renderGeneration) return
       return projects(container,{
         signal:controller.signal,flows:[state,...others],library,slug,compile,esc,persist,
-        valid:f=>f.steps.every(validStep)
+        valid:f=>f.steps.length>0 && f.steps.every(validStep)
       })
     }).catch(error=>{ if(!controller.signal.aborted) toast(error.message) })
   }
@@ -181,7 +201,8 @@ function renderWorkflow(selected) {
           <h2>${state.steps.length}${state.steps.length===1?" etapa":" etapas"}</h2>
           <div class="command">${state.steps.map((step,i)=>`<span>${String(i+1).padStart(2,"0")}</span> ${esc(step.title)}`).join('<br>')}</div>
           <button class="button full ${buttonVariants({variant:'secondary',size:'lg'})}" id="export">Baixar skill do Codex ↓</button>
-          <p>Salve SKILL.md em .agents/skills/${slug()}/ no projeto. Execute no Codex com ${slug()} e um briefing.</p>
+          <button class="button copy-trigger" id="copy-trigger" type="button">Copiar acionador $${esc(slug())}</button>
+          <p>Instale em Projetos ou salve SKILL.md em .agents/skills/${esc(slug())}/. No projeto, acione com $${esc(slug())} e o briefing.</p>
         </section>
         <section class="edit-panel">
           <div class="panel-heading"><div><span class="eyebrow">ETAPA SELECIONADA</span><h3>${selected ? esc(selected.title) : 'Nenhuma etapa'}</h3></div></div>
@@ -202,11 +223,15 @@ function nodeHTML(step, i) {
   const defaultY=peers.indexOf(step)*240 + (peers.length===1 && level && state.steps.length>2?120:0)
   const x = Number.isFinite(step.x) ? step.x : defaultX
   const y = Number.isFinite(step.y) ? step.y : defaultY
-  return `<article class="node ${selectedId === step.id ? 'chosen' : ''}" data-node="${step.id}" style="--x:${x}px;--y:${y}px;--tone:var(--${step.tone || 'blue'})">
+  const tone = step.tone && VALID_TONES.has(step.tone) ? step.tone : 'blue'
+  const personaTone = step.tone && VALID_TONES.has(step.tone) ? step.tone : 'purple'
+  const delivery = deliverableChip(step)
+  return `<article class="node ${selectedId === step.id ? 'chosen' : ''}" data-node="${step.id}" style="--x:${x}px;--y:${y}px;--tone:var(--${tone})">
     <button class="node-content" aria-pressed="${selectedId===step.id}" data-select="${step.id}"><small>ETAPA ${String(i+1).padStart(2,"0")}</small><strong>${esc(step.title)}</strong>
-      ${linkedName(step,'agent') ? `<span class="node-chip"><i class="dot ${step.tone || 'blue'}"></i>${esc(linkedName(step,'agent'))}</span>` : ''}
-      ${linkedName(step,'persona') ? `<span class="node-chip"><i class="dot ${step.tone || 'purple'}"></i>${esc(linkedName(step,'persona'))} <em>${step.role==='simula'?'Simulação':'Referência'}</em></span>` : ''}
+      ${linkedName(step,'agent') ? `<span class="node-chip"><i class="dot ${tone}"></i>${esc(linkedName(step,'agent'))}</span>` : ''}
+      ${linkedName(step,'persona') ? `<span class="node-chip"><i class="dot ${personaTone}"></i>${esc(linkedName(step,'persona'))} <em>${step.role==='simula'?'Simulação':'Referência'}</em></span>` : ''}
       ${linkedName(step,'skill') ? `<span class="skill-chip">${esc(linkedName(step,'skill'))}</span>` : ''}
+      ${delivery ? `<span class="deliverable-chip ${delivery.writesCode ? 'code' : ''}">${esc(delivery.label)}</span>` : ''}
     </button><span class="port input"></span><span class="port output"></span>
   </article>`
 }
@@ -271,6 +296,7 @@ function edit(key,index,{importFile=false,duplicate=false,origin,initial:prefill
   const names=flow ? [...others,...(old?[]:[state])].map(f=>f.name) : list(key).filter(r=>r!==original).map(r=>r.name)
   function save(values,configuration){
     const name=values[0]
+    let focusTarget=name
     if(flow){
       if(!old){
         others.push(state)
@@ -286,12 +312,15 @@ function edit(key,index,{importFile=false,duplicate=false,origin,initial:prefill
       list(key).push(row)
       if(activeSection==='Workflows'){
         const step=state.steps.find(s=>s.id===selectedId)
-        step[key+'_id']=row.id
-        if(step.unresolved) delete step.unresolved[key]
+        if(step){
+          step[key+'_id']=row.id
+          if(step.unresolved) delete step.unresolved[key]
+          focusTarget=row.id
+        }
       }
     }
     if(!old) clearSearch(key)
-    render(name)
+    render(focusTarget)
     if(persist()){
       const status=key==='skill' ? (old?'Skill atualizada':'Skill criada')
         : key==='agent' ? (old?'Agente atualizado':'Agente criado') : ''
@@ -343,7 +372,7 @@ function switchFlow(id){
   const index=others.findIndex(flow=>flow.id===id)
   if(index<0)return
   ;[state,others[index]]=[others[index],state]
-  selectedId=state.steps[0].id
+  selectedId=state.steps[0]?.id
   zoom=100
   render()
   persist()
@@ -366,6 +395,13 @@ function bindEvents() {
   document.querySelectorAll('.node').forEach(node => node.addEventListener('pointerdown', startNodeDrag))
   document.querySelector('#delete-step')?.addEventListener('click', deleteStep)
   document.querySelector('#export')?.addEventListener('click', exportWorkflow)
+  document.querySelector('#copy-trigger')?.addEventListener('click', copyTrigger)
+  document.querySelector('#open-vault')?.addEventListener('click', event => {
+    const origin = event.currentTarget
+    import('./CloudVault.jsx').then(({ openCloudVault }) =>
+      openCloudVault({ flows: [state, ...others], slug, origin, onRestored: reloadFromStorage })
+    ).catch(error => toast('Cofre: ' + error.message))
+  })
   document.querySelector('#zoom-in')?.addEventListener('click', () => setZoom(Math.min(140, zoom + 10)))
   document.querySelector('#zoom-out')?.addEventListener('click', () => setZoom(Math.max(70, zoom - 10)))
   document.querySelector('#fit')?.addEventListener('click', () => setZoom(100))
@@ -377,7 +413,7 @@ function addStep() {
   state.steps.push(step)
   persist()
   selectedId = step.id
-  render()
+  render('#step-title')
 }
 
 function deleteStep() {
@@ -389,17 +425,22 @@ function deleteStep() {
   persist()
   selectedId = state.steps[Math.max(0, at - 1)]?.id || state.steps[0]?.id
   render()
+  document.querySelector('.chosen button')?.focus({preventScroll:true})
 }
 
 function updateSelected(key, value) {
   const step = state.steps.find(item => item.id === selectedId)
   if (!step) return
+  const prevChip = deliverableChip(step)
   step[key] = value
   if(key.endsWith('_id') && step.unresolved) delete step.unresolved[key.slice(0,-3)]
   persist()
   if (key !== "title") {
+    const nextChip = deliverableChip(step)
+    if (key === 'deliverable_notes' && Boolean(prevChip) === Boolean(nextChip)) return
     const index = state.steps.indexOf(step)
     const node = document.querySelector('.chosen')
+    if (!node) return
     const template = document.createElement('template')
     template.innerHTML = nodeHTML(step,index)
     node.querySelector('button').innerHTML = template.content.querySelector('button').innerHTML
@@ -418,7 +459,9 @@ function setZoom(value) {
   const canvas = document.querySelector('#canvas')
   if (!canvas) return
   zoom = value
+  document.querySelector('#zoom-value').textContent = zoom+'%'
   const nodes = [...canvas.querySelectorAll('.node')]
+  if (!nodes.length) return
   const width = Math.max(...nodes.map(n=>n.offsetLeft+n.offsetWidth))
   const height = Math.max(...nodes.map(n=>n.offsetTop+n.offsetHeight))
   const scale = Math.min(1,(canvas.clientWidth-40)/width,(canvas.clientHeight-72)/height)*zoom/100
@@ -488,10 +531,28 @@ function drawConnections() {
 }
 
 function slug(flow=state){
-  return flow.name.normalize('NFD').toLowerCase().replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').slice(0,64).replace(/^-|-$/g,'') || 'oficina'
+  return workflowSlug(flow)
+}
+
+async function copyTrigger() {
+  if (!state.steps.length) return toast('Adicione ao menos uma etapa ao workflow.')
+  const missing = state.steps.findIndex(s => !validStep(s))
+  if (missing >= 0) {
+    selectedId = state.steps[missing].id
+    render()
+    return toast('Revise o nome, o agente e os vínculos da etapa ' + (missing + 1) + '.')
+  }
+  const cmd = '$' + slug() + ' '
+  try {
+    await navigator.clipboard.writeText(cmd)
+    toast('Acionador $' + slug() + ' copiado. Cole no projeto com seu briefing.', true)
+  } catch {
+    toast('No projeto, acione com $' + slug() + ' seguido do briefing.')
+  }
 }
 
 function exportWorkflow() {
+  if (!state.steps.length) return toast('Adicione ao menos uma etapa ao workflow.')
   const missing=state.steps.findIndex(s=>!validStep(s))
   if(missing>=0){
     selectedId=state.steps[missing].id
@@ -520,20 +581,17 @@ function toast(message,skillSuccess=false) {
 window.addEventListener('resize', () => setZoom(zoom))
 render()
 migrateProjects([state,...others],slug).catch(error=>toast('Projetos: '+error.message))
+if (/[?#&](code|access_token)=/.test(window.location.search + window.location.hash)) {
+  import('./CloudVault.jsx').then(({ openCloudVault }) =>
+    openCloudVault({
+      flows: [state, ...others],
+      slug,
+      origin: document.querySelector('#open-vault'),
+      onRestored: reloadFromStorage
+    })
+  ).catch(() => {})
+}
 
 function compile(flow){
-  return [
-    '---','name: '+slug(flow),'description: '+JSON.stringify('Use para '+flow.description.replace(/\s+/g,' ').slice(0,800)),'---',
-    '# '+flow.name,flow.description,
-    'Solicite o briefing, materiais e links necessários se ausentes. Interprete os papéis abaixo em ordem. Identifique simulações como hipóteses, separadas de pesquisa real. Não invente acesso ou evidências. Grave cada entrega em resultados/'+slug(flow)+'/etapa-N.md sem sobrescrever trabalhos anteriores. Se já houver entregas, crie a primeira subpasta livre (execucao-01, execucao-02 e assim por diante) e grave nela todas as etapas desta execução. Use somente entregas desta execução como entradas das etapas seguintes.',
-    ...flow.steps.map((s,i)=>[
-      '## '+(i+1)+'. '+s.title,
-      'Entradas: briefing'+s.after.map(id=>' + entrega da etapa '+(flow.steps.findIndex(t=>t.id===id)+1)).join(''),
-      ...Object.keys(types).filter(k=>s[k+'_id']).map(k=>k==='persona'
-        ? personaBrief(resource(k,s.persona_id),s.role)
-        : types[k][1]+': '+editorValues(resource(k,s[k+'_id'])).join(' — ')),
-      ...(resource('agent',s.agent_id)?.skill_ids??[]).filter(id=>id!==s.skill_id).map(id=>
-        'Skill opcional do agente (priorize a skill da etapa, se indicada): '+editorValues(resource('skill',id)).join(' — '))
-    ].join('\n'))
-  ].join('\n\n').replace(/^---\n\n(name: .*?)\n\n(description: .*?)\n\n---/,'---\n$1\n$2\n---')
+  return compileWorkflow(flow,library)
 }

@@ -1,8 +1,10 @@
 import {validProfile} from './personaFields.js'
+import {validDeliverableType,validDeliverableNotes} from './deliverables.js'
 
 export const STORAGE_KEY='oficina-v3'
 const tables={agent:'agents',skill:'skills',persona:'personas'}
 const legacy={agents:'Agentes',skills:'Skills',personas:'Personas Sintéticas'}
+export const VALID_TONES=new Set(['','blue','purple','green','mint','violet','sand'])
 const uuid=/^[\da-f]{8}-[\da-f]{4}-4[\da-f]{3}-[89ab][\da-f]{3}-[\da-f]{12}$/i
 const validDate=value=>typeof value==='string' && Number.isFinite(Date.parse(value))
 const iso=value=>new Date(value).toISOString()
@@ -92,6 +94,10 @@ export function validateSnapshot(snapshot){
   }
   for(const step of snapshot.workflow_steps){
     check(indexes.workflows.has(step.workflow_id) && Number.isInteger(step.position))
+    check(typeof step.title==='string' && step.title.length<=200,'Título de etapa inválido.')
+    if(step.tone!=null) check(typeof step.tone==='string' && VALID_TONES.has(step.tone),'Tom inválido em '+step.title)
+    if(step.deliverable_type!=null) check(validDeliverableType(step.deliverable_type),'Tipo de entrega inválido em '+step.title)
+    if(step.deliverable_notes!=null) check(validDeliverableNotes(step.deliverable_notes),'Especificação de entrega inválida em '+step.title)
     for(const [key,table] of Object.entries(tables)){
       const ref=step[key+'_id']
       check(ref===null || indexes[table].has(ref),'Referência inválida em '+step.title)
