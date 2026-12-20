@@ -1,6 +1,8 @@
 import {openLibrary,entity,resourceFields,editorValues,resourceTable} from './storage.js'
 import {migrateProjects} from './projectStorage.js'
+import {personaBrief} from './personaFields.js'
 import { buttonVariants } from './components/ui/button-variants.js'
+import {hmSkills,hmAgents} from './hmSkills.js'
 import './theme.css'
 
 const icons = {
@@ -59,7 +61,7 @@ collections.Agentes.forEach(item=>item[2]+='. Identifique incertezas e não inve
 collections['Personas Sintéticas'].forEach((item,i)=>item[2]+=['. Evita etapas demoradas e fala de forma direta.','. Teme erros e pede exemplos em linguagem simples.','. Evita custos inesperados e faz perguntas detalhadas.'][i])
 let saved
 try {
-  saved=openLibrary(localStorage,collections,seed)
+  saved=openLibrary(localStorage,collections,seed,{skills:hmSkills,agents:hmAgents})
 } catch(error){
   document.querySelector('#app').textContent='Não foi possível abrir a biblioteca. Os dados anteriores foram preservados. Não limpe os dados do site. '+error.message
   throw error
@@ -129,11 +131,13 @@ function render(focusName) {
     <div class="toast" role="status" aria-live="polite"></div>`
   if(activeSection==='Workflows') import('./workflowControls.jsx').then(({mountWorkflowControls})=>{
     if(generation!==renderGeneration) return
-    unmountControls=mountWorkflowControls({flows:[state,...others],step:selected,types,list,resource,updateSelected,switchFlow})
+    unmountControls=mountWorkflowControls({flows:[state,...others],step:selected,types,list,resource,updateSelected,switchFlow,edit,addStep,
+      saveFlow:()=>{if(persist()) toast('Workflow salvo neste navegador.')}})
+    if(focusName && selected?.persona_id===focusName) document.querySelector('#step-persona')?.focus()
   })
   bindEvents()
-  if(activeSection==='Skills' || activeSection==='Agentes'){
-    const kind=activeSection==='Skills'?'skill':'agent'
+  const kind=Object.keys(types).find(key=>types[key][0]===activeSection)
+  if(kind){
     const container=document.querySelector('.skills-library')
     import('./skills.js').then(module=>{
       if(generation!==renderGeneration || !container.isConnected) return
@@ -201,7 +205,7 @@ function nodeHTML(step, i) {
   return `<article class="node ${selectedId === step.id ? 'chosen' : ''}" data-node="${step.id}" style="--x:${x}px;--y:${y}px;--tone:var(--${step.tone || 'blue'})">
     <button class="node-content" aria-pressed="${selectedId===step.id}" data-select="${step.id}"><small>ETAPA ${String(i+1).padStart(2,"0")}</small><strong>${esc(step.title)}</strong>
       ${linkedName(step,'agent') ? `<span class="node-chip"><i class="dot ${step.tone || 'blue'}"></i>${esc(linkedName(step,'agent'))}</span>` : ''}
-      ${linkedName(step,'persona') ? `<span class="node-chip"><i class="dot ${step.tone || 'purple'}"></i>${esc(linkedName(step,'persona'))} ${step.role ? `<em>${esc(step.role)}</em>` : ''}</span>` : ''}
+      ${linkedName(step,'persona') ? `<span class="node-chip"><i class="dot ${step.tone || 'purple'}"></i>${esc(linkedName(step,'persona'))} <em>${step.role==='simula'?'Simulação':'Referência'}</em></span>` : ''}
       ${linkedName(step,'skill') ? `<span class="skill-chip">${esc(linkedName(step,'skill'))}</span>` : ''}
     </button><span class="port input"></span><span class="port output"></span>
   </article>`
@@ -210,14 +214,7 @@ function nodeHTML(step, i) {
 function renderCollection(){
   if(activeSection==='Agentes') return '<div class="skills-library agents-library"></div>'
   if(activeSection==='Skills') return '<div class="skills-library"></div>'
-  const key = Object.keys(types).find(k=>types[k][0]===activeSection)
-  const [,label,help] = types[key]
-  return `<header class="topbar"><div><h1>${activeSection}</h1><p>${help}</p></div>
-    <button class="button primary ${buttonVariants({size:'lg'})}" data-create="${key}">Criar ${label.toLowerCase()}</button></header>
-    <section class="resources">${list(key).map(({id,name,description:desc,instructions:details},i)=>`
-    <article><small>${usage(key,id).length} fluxo(s)</small><h2>${esc(name)}</h2><p>${esc(desc)}</p>
-    <details><summary>${types[key][4]}</summary>${esc(details)}</details>
-    <button class="button soft ${buttonVariants({variant:'outline',size:'lg'})}" data-edit="${key}" data-index="${i}">Editar</button></article>`).join('')}</section>`
+  return '<div class="skills-library personas-library"></div>'
 }
 function usage(key,id){
   return [state,...others].filter(f=>f.steps.some(s=>s[key+'_id']===id))
@@ -232,11 +229,38 @@ function removeResource(kind,id,next){
   const [item]=rows.splice(index,1)
   if(!persist()){
     rows.splice(index,0,item)
-    toast(kind==='agent'?'Não foi possível excluir o agente.':'Não foi possível excluir a skill.')
+    toast('Não foi possível excluir '+item.name+'.')
     return
   }
   render(next ?? '')
-  toast(kind==='agent'?'Agente excluído.':'Skill excluída.')
+  toast({agent:'Agente excluído.',skill:'Skill excluída.',persona:'Persona excluída.'}[kind])
+}
+
+function savePersona(original,values,{profile}){
+  const row=entity({...original,...resourceFields(values),profile})
+  const personas=original?library.personas.map(item=>item===original?row:item):[...library.personas,row]
+  const attach=!original && activeSection==='Workflows'
+  const current=attach?{...state,steps:state.steps.map(step=>{
+    if(step.id!==selectedId) return step
+    const next={...step,persona_id:row.id,role:step.role||'contexto'}
+    if(step.unresolved){
+      next.unresolved={...step.unresolved}
+      delete next.unresolved.persona
+    }
+    return next
+  })}:state
+  // Commit the new profile and its optional workflow link in a single write.
+  try { saved.save({library:{...library,personas},current,others}) }
+  catch(error){
+    toast(error.message.startsWith('Outra aba')?error.message:'Não foi possível salvar a persona.')
+    return false
+  }
+  library.personas=personas
+  state=current
+  if(!original) clearSearch('persona')
+  render(attach?row.id:row.name)
+  toast((original?'Persona atualizada':'Persona criada')+' · '+row.name,true)
+  return true
 }
 
 function edit(key,index,{importFile=false,duplicate=false,origin,initial:prefill}={}){
@@ -286,6 +310,13 @@ function edit(key,index,{importFile=false,duplicate=false,origin,initial:prefill
     } while(taken.has(copy.toLowerCase()))
     initial=[copy,description,body]
   }
+  if(key==='persona'){
+    const trigger=origin??document.activeElement
+    return import('./PersonaEditor.jsx').then(({openPersonaEditor})=>openPersonaEditor({
+      old,initial,names,importFile,origin:trigger,duplicate,source:list(key)[index],
+      save:(values,config)=>savePersona(original,values,config)
+    }))
+  }
   if(key==='skill'||key==='agent') return import('./SkillEditor.jsx').then(({openResourceEditor})=>openResourceEditor({
     old,initial,names,importFile,save,origin,duplicate,agent:key==='agent',
     skills:library.skills,source:list(key)[index]
@@ -320,8 +351,6 @@ function switchFlow(id){
 }
 
 function bindEvents() {
-  document.querySelectorAll('[data-create]').forEach(b=>b.onclick=()=>edit(b.dataset.create))
-  document.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>edit(b.dataset.edit,Number(b.dataset.index)))
   document.querySelectorAll('[data-after]').forEach(b=>b.onchange=()=>{
     state.steps.find(s=>s.id===selectedId).after=[...document.querySelectorAll('[data-after]:checked')].map(el=>el.dataset.after)
     state.steps.forEach(s=>{delete s.x;delete s.y})
@@ -335,14 +364,11 @@ function bindEvents() {
   }))
   document.querySelectorAll('[data-select]').forEach(button => button.addEventListener('click', () => { selectedId = button.dataset.select; render(); document.querySelector('.chosen button').focus({preventScroll:true}) }))
   document.querySelectorAll('.node').forEach(node => node.addEventListener('pointerdown', startNodeDrag))
-  document.querySelector('#add-step')?.addEventListener('click', addStep)
   document.querySelector('#delete-step')?.addEventListener('click', deleteStep)
-  document.querySelector('#save')?.addEventListener('click', () => { if(persist()) toast('Workflow salvo neste navegador.') })
   document.querySelector('#export')?.addEventListener('click', exportWorkflow)
   document.querySelector('#zoom-in')?.addEventListener('click', () => setZoom(Math.min(140, zoom + 10)))
   document.querySelector('#zoom-out')?.addEventListener('click', () => setZoom(Math.max(70, zoom - 10)))
   document.querySelector('#fit')?.addEventListener('click', () => setZoom(100))
-  document.querySelector('#step-title')?.addEventListener('input', event => updateSelected('title', event.target.value))
   if (document.querySelector('#canvas')) setZoom(zoom)
 }
 
@@ -499,11 +525,13 @@ function compile(flow){
   return [
     '---','name: '+slug(flow),'description: '+JSON.stringify('Use para '+flow.description.replace(/\s+/g,' ').slice(0,800)),'---',
     '# '+flow.name,flow.description,
-    'Solicite o briefing, materiais e links necessários se ausentes. Interprete os papéis abaixo em ordem. Identifique simulações como hipóteses, separadas de pesquisa real. Não invente acesso ou evidências. Grave cada entrega em resultados/'+slug(flow)+'/etapa-N.md sem sobrescrever trabalhos anteriores.',
+    'Solicite o briefing, materiais e links necessários se ausentes. Interprete os papéis abaixo em ordem. Identifique simulações como hipóteses, separadas de pesquisa real. Não invente acesso ou evidências. Grave cada entrega em resultados/'+slug(flow)+'/etapa-N.md sem sobrescrever trabalhos anteriores. Se já houver entregas, crie a primeira subpasta livre (execucao-01, execucao-02 e assim por diante) e grave nela todas as etapas desta execução. Use somente entregas desta execução como entradas das etapas seguintes.',
     ...flow.steps.map((s,i)=>[
       '## '+(i+1)+'. '+s.title,
       'Entradas: briefing'+s.after.map(id=>' + entrega da etapa '+(flow.steps.findIndex(t=>t.id===id)+1)).join(''),
-      ...Object.keys(types).filter(k=>s[k+'_id']).map(k=>types[k][1]+(k==='persona'?' sintética ('+(s.role||'contexto')+')':'')+': '+editorValues(resource(k,s[k+'_id'])).join(' — ')),
+      ...Object.keys(types).filter(k=>s[k+'_id']).map(k=>k==='persona'
+        ? personaBrief(resource(k,s.persona_id),s.role)
+        : types[k][1]+': '+editorValues(resource(k,s[k+'_id'])).join(' — ')),
       ...(resource('agent',s.agent_id)?.skill_ids??[]).filter(id=>id!==s.skill_id).map(id=>
         'Skill opcional do agente (priorize a skill da etapa, se indicada): '+editorValues(resource('skill',id)).join(' — '))
     ].join('\n'))

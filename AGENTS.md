@@ -13,3 +13,16 @@ Nas revisões e entregas de interface, apresente uma tabela em português com um
 | Comportamento observado | Ajuste proposto ou aplicado | Efeito para quem usa |
 
 Quando o pedido for apenas de análise, apresente as recomendações para avaliação antes de alterar a interface.
+
+## Agentes de desenvolvimento
+
+Use os agentes de projeto definidos em `.codex/agents/` quando a tarefa pedir trabalho especializado. Eles leem as skills locais correspondentes em `.agents/skills/`.
+
+| Agente | Quando acionar |
+| --- | --- |
+| `software-engineer` | Implementação técnica ampla ou revisão de arquitetura, resiliência, desempenho e integridade. |
+| `security-auditor` | Auditoria de segurança ou análise orientada a ameaças. |
+| `qa-engineer` | Verificação de fluxos e qualidade quando testes ou validação forem solicitados. |
+| `release-engineer` | Prontidão de deploy, publicação, distribuição ou recuperação de ambiente. |
+
+Os agentes seguem as instruções do usuário e deste arquivo. Não execute testes, publique ou faça deploy sem autorização aplicável.

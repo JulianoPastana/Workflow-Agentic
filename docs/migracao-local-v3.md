@@ -10,6 +10,12 @@ A abertura da versão 2 do IndexedDB `oficina-projects` cria a coleção `projec
 
 As duas operações são independentes. Se o IndexedDB estiver bloqueado por outra aba, feche-a e recarregue. A conversão dos projetos poderá ser retomada sem gerar uma nova biblioteca.
 
+## Modelos HM
+
+O campo local `hm_initialized` em `oficina-v3` registra que a biblioteca já recebeu os modelos. A Oficina grava o marcador junto com os modelos e os vínculos. Se a gravação falhar, a próxima abertura pode tentar novamente. Editar, renomear ou excluir todos os modelos mantém o marcador. Uma biblioteca independente recebe seu próprio conjunto.
+
+Bibliotecas anteriores não registravam o histórico de exclusões. Na primeira abertura sem marcador, a Oficina considera o conjunto já instalado se encontrar ao menos uma skill ou um agente com as instruções originais e o mesmo nome ou descrição. Isso preserva um conjunto parcialmente excluído ou renomeado. Um modelo idêntico importado manualmente também pode ser reconhecido. Se não restar nenhum registro reconhecível, a Oficina adiciona os modelos ausentes uma vez, mantendo os registros de mesmo nome.
+
 ## Integridade e recuperação
 
 - Não limpe o armazenamento do site. Uma limpeza remove as cópias locais também.
@@ -25,7 +31,8 @@ Cada linha possui `id` UUID v4 e `created_at`, `updated_at` como instantes ISO 8
 
 | Tabela proposta | Campos de negócio |
 | --- | --- |
-| skills, personas | name, description, instructions |
+| skills | name, description, instructions |
+| personas | name, description, instructions, profile (JSONB opcional) |
 | workflows | name, description |
 | projects | name |
 | agents | name, description, instructions, avatar_color |
@@ -35,6 +42,8 @@ Cada linha possui `id` UUID v4 e `created_at`, `updated_at` como instantes ISO 8
 | project_workflows | project_id, workflow_id, path (identificador relativo da instalação) |
 
 `src/supabaseRows.js` contém uma transformação pura para as nove tabelas. Recebe o snapshot v3, os registros locais de projetos e o ID do usuário autenticado. Inclui `owner_id` e mantém os UUIDs. Não envia dados. Exclui handles, hashes locais, campos legados e seleção atual do editor. Os IDs dos recursos vinculados são opcionais nas etapas em rascunho.
+
+Personas anteriores continuam sem `profile` até serem editadas. O campo `instructions` mantém o texto original combinado e recebe os objetivos em novos perfis. O objeto `profile` aceita apenas os campos de texto definidos em `src/personaFields.js`. A conversão futura para o banco inclui as notas do perfil. A compilação de workflows omite essas notas.
 
 A coleção opcional `agent_skills` registra vínculos diretos. Bibliotecas v3 anteriores começam sem vínculos diretos e mantêm as escolhas de cada etapa. Insira os vínculos após os agentes e as skills.
 

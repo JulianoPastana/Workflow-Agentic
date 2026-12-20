@@ -4,7 +4,11 @@ const defaults=new Map([
   ['pesquisador-ux',['Pesquisador UX','UX','mint']],
   ['avaliador-ux',['Avaliador UX','AU','blue']],
   ['product-designer',['Product Designer','PD','violet']],
-  ['redator',['Redator','RE','sand']]
+  ['redator',['Redator','RE','sand']],
+  ['engenheiro-software',['Engenheiro de Software','ES','blue']],
+  ['auditor-seguranca',['Auditor de Segurança','AS','violet']],
+  ['qa-produto',['QA de Produto','QA','mint']],
+  ['engenheiro-deploy',['Engenheiro de Deploy','ED','sand']]
 ])
 
 export function agentIdentity(name){

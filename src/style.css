@@ -143,8 +143,7 @@ small {
 
 .soft,
 .zoom-controls,
-.edit-panel,
-.resources article {
+.edit-panel {
   border: 1px solid var(--line)
 }
 
@@ -318,8 +317,7 @@ em,
 }
 
 .edit-panel,
-.run-card,
-.resources article {
+.run-card {
   padding: 21px;
   border-radius: 18px;
   overflow-wrap: anywhere;
@@ -386,12 +384,10 @@ select {
   font-size: 13px
 }
 
-.resources {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(295px, 100%), 1fr));
-  gap: 18px;
-  padding: 0 3vw
-}
+.stage-persona { margin: 4px 0; font-size: 14px }
+.stage-persona dt { font-weight: 600; margin-top: 8px }
+.stage-persona dd { white-space: pre-wrap; color: var(--muted-foreground) }
+.stage-persona summary { min-height: 44px; align-content: center }
 
 .toast {
   position: fixed;
@@ -585,7 +581,6 @@ details {
   margin: 12px 0
 }
 
-.resources article,
 .title-block,
 .node-chip,
 .skill-chip {
@@ -655,7 +650,11 @@ details {
   margin-left: 8px
 }
 
-.project output,
+.project output:empty {
+  display: none
+}
+
+.project output:not(:empty),
 .project [role=status]:not(:empty) {
   display: block;
   white-space: pre-wrap;
@@ -665,7 +664,7 @@ details {
   margin: 15px 0
 }
 
-.project .primary {
+#folders .primary {
   margin-top: 18px
 }
 
@@ -680,6 +679,16 @@ details {
 #projects .top-actions {
   flex-wrap: wrap;
   flex: initial
+}
+
+@media (max-width: 540px) {
+  #projects .top-actions,
+  #projects .top-actions button {
+    width: 100%
+  }
+  #projects .top-actions button {
+    min-height: 44px
+  }
 }
 
 @media(max-width:1050px) {

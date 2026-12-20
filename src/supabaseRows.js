@@ -20,7 +20,7 @@ export function supabaseRows(snapshot,projects,ownerId){
   const columns={
     skills:['name','description','instructions'],
     agents:['name','description','instructions','avatar_color'],
-    personas:['name','description','instructions'],
+    personas:['name','description','instructions','profile'],
     workflows:['name','description'],
     projects:['name'],
     agent_skills:['agent_id','skill_id'],

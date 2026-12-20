@@ -1,0 +1,44 @@
+.persona-fields h3 {
+  font-weight: 600;
+  letter-spacing: -.015em;
+  font-size: 16px;
+}
+.persona-fields h3:not(:first-child) {
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+}
+.persona-demographics {
+  display: grid;
+  grid-template-columns: 92px repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.persona-fields textarea { min-height: 76px }
+.persona-fields details { border-top: 1px solid var(--line) }
+.persona-fields summary {
+  font-size: 15px;
+  font-weight: 550;
+  padding-block: 12px;
+  cursor: pointer;
+  min-height: 44px;
+}
+.persona-fields summary:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px }
+.persona-fields details .skill-field { margin-block: 6px 14px }
+.persona-fields [role=combobox] {
+  width: 100%;
+  min-height: 42px;
+  overflow: hidden;
+}
+.persona-fields [data-slot=select-value] { overflow: hidden; text-overflow: ellipsis }
+.persona-dialog .persona-error { padding: 6px var(--pad); font-size: 14px }
+.persona-dialog footer { flex-wrap: wrap }
+.persona-dialog .skill-writing textarea { min-height: 160px }
+@media(max-width:540px) {
+  .persona-demographics { grid-template-columns: 76px minmax(0,1fr) }
+  .persona-demographics > :last-child { grid-column: 1/-1 }
+  .persona-dialog :is(input,textarea,[role=combobox]) { font-size: 16px }
+  .persona-dialog [role=tab] { padding-inline: 2px; font-size: 12px }
+}
+@media(max-width:540px), (pointer:coarse) {
+  .persona-dialog [data-slot=tabs-list] { height: 52px }
+  .persona-dialog :is(footer button,[role=combobox],[data-slot=dialog-close]) { min-height: 44px }
+}
