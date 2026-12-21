@@ -30,6 +30,47 @@ async function digest(content){
 }
 
 let current
+export async function linkProject(flows,slug){
+  const handle=await window.showDirectoryPicker({id:'project',mode:'readwrite'})
+  const projects=await projectStore(flows,slug,'getAll')
+  for(const project of projects){
+    if(await project.handle?.isSameEntry(handle)) return project
+  }
+  const project=projectRecord({handle},flows,slug)
+  await projectStore(flows,slug,'put',project)
+  return project
+}
+
+export async function installWorkflow(project,flow,{flows,slug,compile,signal}){
+  const {handle,installed}=project
+  const recover='Vincule novamente a pasta do projeto e permita a gravação.'
+  if(await handle.requestPermission({mode:'readwrite'})!=='granted') throw Error(recover)
+  if(signal?.aborted) return ''
+  const name=slug(flow)
+  const linkedId=project.workflow_links[name]?.workflow_id
+  if(linkedId && linkedId!==flow.id) throw Error('Outro workflow já usa esse acionador neste projeto. Renomeie o workflow antes de instalar.')
+  const body=compile(flow)
+  const previous=await readSkill(handle,name)
+  if(previous!==null && previous!==body && await digest(previous)!==installed[name]){
+    throw Error('O arquivo existente foi preservado. Revise as diferenças ou renomeie o workflow.')
+  }
+  if(previous!==body){
+    const dir=await folder(handle,name,true)
+    const file=await dir.getFileHandle('SKILL.md',{create:true})
+    const writer=await file.createWritable()
+    try{
+      await writer.write(body)
+      await writer.close()
+    }catch(error){
+      await writer.abort().catch(()=>{})
+      throw error
+    }
+  }
+  recordInstallation(project,flow,name,await digest(body))
+  await projectStore(flows,slug,'put',project)
+  return '$'+name+(previous===body?' já estava atualizado.':' instalado.')
+}
+
 export async function projects(root,{signal,flows,library,slug,compile,esc,persist,valid}){
   root.innerHTML=`<header class="topbar"><div><h1>Projetos</h1><p>Vincule a raiz do projeto onde você usa o Codex.</p></div>
     <div class="top-actions"><button class="button soft ${buttonVariants({variant:'outline',size:'lg'})}" id="import">Importar arquivos</button>
@@ -136,13 +177,8 @@ export async function projects(root,{signal,flows,library,slug,compile,esc,persi
   const linked=await store('getAll')
   if(signal.aborted)return
   $('#link').onclick=action(async()=>{
-    const handle=await window.showDirectoryPicker({id:'project',mode:'readwrite'})
-    for(const item of linked){
-      if(await item.handle.isSameEntry(handle)){current=item.id;return draw()}
-    }
-    const item=projectRecord({handle},flows,slug)
-    await store('put',item)
-    linked.push(item)
+    const item=await linkProject(flows,slug)
+    if(!linked.some(project=>project.id===item.id)) linked.push(item)
     current=item.id
     report('Pasta vinculada. Escolha os workflows para instalar.')
     draw()
@@ -198,29 +234,13 @@ export async function projects(root,{signal,flows,library,slug,compile,esc,persi
       panel.querySelector('output').textContent=''
       report('')
       const recover='Use Vincular pasta, selecione a mesma pasta e permita a gravação. Depois tente instalar novamente.'
-      if(await handle.requestPermission({mode:'readwrite'})!=='granted') throw Error(recover)
-      if(signal.aborted)return
       picker.disable()
       unlink.disabled=$('#link').disabled=true
       for(const f of chosen){
+        if(signal.aborted)return
         const name=slug(f)
         try{
-          const body=compile(f)
-          const previous=await readSkill(handle,name)
-          if(previous!==null && previous!==body && await digest(previous)!==installed[name]){
-            results.push(name+' — arquivo existente preservado. Revise as diferenças ou renomeie o fluxo.')
-            continue
-          }
-          if(previous!==body){
-            const dir=await folder(handle,name,true)
-            const file=await dir.getFileHandle('SKILL.md',{create:true})
-            const writer=await file.createWritable()
-            await writer.write(body)
-            await writer.close()
-          }
-          recordInstallation(project,f,name,await digest(body))
-          await store('put',project)
-          results.push('$'+name+(previous===body?' já estava atualizado.':' instalado.'))
+          results.push(await installWorkflow(project,f,{flows,slug,compile,signal}))
         }catch(error){results.push(name+' — '+(error.name==='NotAllowedError'?recover:error.message))}
       }
       if(signal.aborted)return

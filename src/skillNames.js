@@ -3,6 +3,7 @@ const titles = new Map([
   ['sintese-de-pesquisa', 'Síntese de pesquisa'],
   ['roteiro-de-entrevista', 'Roteiro de entrevista'],
   ['revisao-figma', 'Revisão Figma'],
+  ['revisao-acessibilidade', 'Revisão de acessibilidade'],
   ['hm-deploy', 'HM Deploy'],
   ['hm-engineer', 'HM Engineer'],
   ['hm-security', 'HM Security'],

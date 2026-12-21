@@ -248,6 +248,9 @@ dialog [data-slot=textarea] {
 
   [data-slot=select-item],
   [data-slot=select-trigger],
+  #stage-fields [data-slot=input],
+  #prepare,
+  .remove,
   .copy-trigger,
   .vault-trigger {
     min-height: 44px

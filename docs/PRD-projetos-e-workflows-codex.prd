@@ -1,7 +1,7 @@
 # PRD — Oficina: Projetos e workflows no Codex
 
-**Atualizado:** 20 de dezembro de 2026
-**Status:** concluído e consolidado no [PRD geral da Oficina](PRD-oficina-workflow-studio.prd) (validação integrada na etapa 2.13, entregáveis por etapa na 2.14, Cofre Supabase na 3.0a e acionador CLI `oficina` na Etapa C)
+**Atualizado:** 21 de dezembro de 2026
+**Status:** cenário original validado na etapa 2.13. O [PRD geral da Oficina](PRD-oficina-workflow-studio.prd) detalha a evolução para o catálogo e a preparação com briefing.
 **Produto:** Oficina — Workflow Studio
 
 ## 1. Resumo
@@ -49,11 +49,17 @@ Objetivos:
 - Cadastrar e editar agentes com nome, papel e orientação de trabalho.
 - Cadastrar e editar personas sintéticas com perfil, objetivos, dores e forma de falar.
 - Criar workflows com objetivo, etapas conectadas e ordem/dependências claras.
-- Em cada etapa, selecionar agente e skill; opcionalmente selecionar persona e definir se ela simula uma interação ou fornece contexto.
+- Em cada etapa, definir a tarefa e escolher o agente. Exibir as skills herdadas e a entrega sugerida. Em **Personalizar etapa**, permitir ajustar a entrega e as instruções, priorizar uma skill, definir entradas e escolher uma persona como referência ou simulação.
+- Ao gerar as instruções, incluir uma única vez por etapa cada skill vinculada ao agente e priorizar a skill explícita da etapa. Preservar as escolhas de workflows anteriores.
 - Encaminhar para uma etapa as entregas das etapas anteriores selecionadas.
 - Bloquear a exportação de etapas sem os dados obrigatórios e explicar como corrigir.
 
 ### 5.3 Projetos e instalação
+
+- Permitir usar o mesmo modelo em diferentes pastas. A preparação permite selecionar uma pasta existente ou vincular outra. Projetos continua disponível para gerenciar instalações e importar skills.
+- Ao instalar um modelo, registrar o workflow e seus recursos na biblioteca e reutilizar a versão de conteúdo idêntico nas próximas instalações. Preservar a identidade do workflow para os vínculos de projeto.
+- Manter o briefing da execução fora da definição reutilizável. Apenas preparar ou copiar instruções de um modelo não cria uma cópia na biblioteca. Personalizar cria uma cópia para edição.
+- Permitir excluir workflows salvos com confirmação, limpar seus registros locais de instalação e preservar os arquivos existentes nas pastas do projeto.
 
 - Vincular a raiz de uma pasta local e manter múltiplos projetos.
 - Persistir referências e estado de instalação no navegador, solicitar novamente a permissão de acesso quando necessário e permitir desvincular sem apagar arquivos do projeto.
@@ -65,6 +71,10 @@ Objetivos:
 - Informar onde o arquivo foi instalado e como invocar o workflow no Codex.
 
 ### 5.4 Execução
+
+- Copiar o comando com briefing e referências. Para trabalhos sem auditoria ou edição de código, permitir também copiar as instruções completas sem instalação. Nesse modo, entregar os registros em Markdown na conversa do Codex. Na instalação, gravar os relatórios em resultados/ na pasta do projeto.
+- Oferecer continuidade de produto para orçamento, criação de layout ou implementação por briefing, de validação para ajustes e de criação ou ajustes para implementação. Levar o contexto digitado e orientar o usuário a colar os resultados do Codex. As aprovações acontecem na conversa com o executor.
+- Aceitar briefing textual e pasta para implementar uma funcionalidade sem depender de um frame. O executor consulta as skills disponíveis, implementa os critérios de aceite e registra a validação, as correções e as pendências.
 
 - O Codex recebe o briefing e executa as instruções do workflow instalado no contexto do projeto.
 - Cada etapa deve produzir uma entrega em `resultados/<slug-do-workflow>/etapa-N.md`, sem substituir trabalhos anteriores.
@@ -81,12 +91,15 @@ Objetivos:
 ## 7. Critérios de aceite
 
 1. Um `SKILL.md` válido é importado com nome, descrição e conteúdo; um inválido é reportado com motivo.
-2. O usuário cria um workflow de pelo menos duas etapas, seleciona skills/agentes e conecta a saída da primeira à segunda.
+2. O usuário cria duas etapas, escolhe os agentes e conecta a saída da primeira à segunda. As skills vinculadas acompanham os agentes. Se uma etapa prioriza uma delas, a instrução correspondente aparece uma única vez nessa etapa.
 3. O usuário vincula dois projetos sem confundir seus workflows instalados.
 4. Instalar um workflow cria o arquivo no caminho esperado e o Codex consegue descobrir tanto o workflow quanto suas dependências.
 5. Reinstalar uma versão inalterada não altera o arquivo; conflitos com mudanças externas são preservados e informados.
 6. Ao invocar o workflow com briefing, o agente gera um relatório por etapa, usa evidências disponíveis e marca limitações.
 7. Desvincular um projeto não apaga arquivos instalados.
+8. Preparar uma validação sem instalar permite copiar as instruções junto com o contexto sem criar uma cópia na biblioteca.
+9. Instalar o mesmo modelo em duas pastas reutiliza o workflow salvo quando o conteúdo é idêntico. Cada projeto conserva o próprio registro de instalação.
+10. Continuar de validação para ajustes preserva o contexto informado e permite acrescentar os itens aprovados antes de preparar o novo comando.
 
 ## 8. Fora de escopo desta entrega
 

@@ -107,6 +107,7 @@ export function snapshotFromCloud(remote, previousSnapshot = null) {
   const snapshot = {
     version: 3,
     hm_initialized: true,
+    agents_centralized: true,
     current_workflow_id,
     skills: (remote.skills ?? []).map(row => ({
       ...pickAllowedColumns('skills', row),

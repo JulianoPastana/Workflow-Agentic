@@ -10,9 +10,9 @@ A abertura da versão 2 do IndexedDB `oficina-projects` cria a coleção `projec
 
 As duas operações são independentes. Se o IndexedDB estiver bloqueado por outra aba, feche-a e recarregue. A conversão dos projetos poderá ser retomada sem gerar uma nova biblioteca.
 
-## Modelos HM
+## Modelos HM e centralização de skills nos agentes
 
-O campo local `hm_initialized` em `oficina-v3` registra que a biblioteca já recebeu os modelos. A Oficina grava o marcador junto com os modelos e os vínculos. Se a gravação falhar, a próxima abertura pode tentar novamente. Editar, renomear ou excluir todos os modelos mantém o marcador. Uma biblioteca independente recebe seu próprio conjunto.
+O campo local `hm_initialized` em `oficina-v3` registra que a biblioteca já recebeu os modelos HM, e `agents_centralized` registra a associação inicial única das skills recorrentes aos agentes padrão (`pesquisador-ux`, `avaliador-ux`, `designer-ui`, `especialista-acessibilidade`, além dos agentes HM) sem sobrescrever agentes que já possuíam vínculos personalizados nem etapas de workflows já salvos. A Oficina grava os marcadores junto com os modelos e os vínculos. Se a gravação falhar, a próxima abertura pode tentar novamente. Editar, desvincular, renomear ou excluir modelos após a inicialização mantém os marcadores e respeita as escolhas do usuário. Uma biblioteca independente recebe seu próprio conjunto, e a restauração a partir do Cofre na nuvem preserva exatamente os vínculos `agent_skills` restaurados.
 
 Bibliotecas anteriores não registravam o histórico de exclusões. Na primeira abertura sem marcador, a Oficina considera o conjunto já instalado se encontrar ao menos uma skill ou um agente com as instruções originais e o mesmo nome ou descrição. Isso preserva um conjunto parcialmente excluído ou renomeado. Um modelo idêntico importado manualmente também pode ser reconhecido. Se não restar nenhum registro reconhecível, a Oficina adiciona os modelos ausentes uma vez, mantendo os registros de mesmo nome.
 
