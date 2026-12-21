@@ -1,14 +1,14 @@
-# Oficina — Workflow Studio
+# That's Flow Agents
 
-Na primeira vez ou após atualizar as dependências, execute `npm.cmd ci` na pasta do projeto. Para conectar ao seu cofre pessoal no Supabase em uma nova máquina, copie `.env.example` para `.env.local` (ignorado pelo Git) e informe `VITE_SUPABASE_URL` e `VITE_SUPABASE_PUBLISHABLE_KEY` (`sb_publishable_...`). No Windows, inicie com `npm.cmd run dev:local` e abra http://localhost:4173. O projeto foi testado com Node.js 24. Em outros sistemas, use `npm` no lugar de `npm.cmd`.
+Na primeira vez ou após atualizar as dependências, execute `npm.cmd ci` na pasta do projeto. Para conectar ao seu cofre pessoal no Supabase em uma nova máquina, copie `.env.example` para `.env.local` (ignorado pelo Git) e informe `VITE_SUPABASE_URL` e `VITE_SUPABASE_PUBLISHABLE_KEY` (`sb_publishable_...`). No Windows, inicie com `npm.cmd run dev:local` e abra http://localhost:4173 (ou acesse diretamente a URL publicada na Vercel a partir da branch `main`). O projeto foi testado com Node.js 24. Em outros sistemas, use `npm` no lugar de `npm.cmd`.
 
-Se já usa outra porta, mantenha o endereço original para acessar os dados salvos. Por exemplo, para a porta 5174, use `npm.cmd run dev -- --host localhost --port 5174 --strictPort`. Portas diferentes e os nomes localhost e 127.0.0.1 têm armazenamentos separados.
+Se já usa outra porta local, mantenha o endereço original para acessar os dados salvos naquela origem. Por exemplo, para a porta 5174, use `npm.cmd run dev -- --host localhost --port 5174 --strictPort`. Portas diferentes, `localhost`, `127.0.0.1` e o domínio da Vercel possuem armazenamentos locais separados — use o botão **Cofre** para sincronizar a biblioteca entre eles.
 
-Se o Vite indicar outra instância em execução, abra o endereço informado. Para reiniciar após mudanças na configuração, encerre os servidores antigos da Oficina com Ctrl+C nos respectivos terminais antes de iniciar novamente. Não limpe os dados do site.
+Se o Vite indicar outra instância em execução, abra o endereço informado. Para reiniciar após mudanças na configuração, encerre os servidores antigos do That's Flow Agents com Ctrl+C nos respectivos terminais antes de iniciar novamente. Não limpe os dados do site.
 
 ## Começar com um modelo
 
-Abra **Workflows** e escolha a entrega. Use o modelo diretamente ou personalize uma cópia no canvas. Os mesmos modelos servem para diferentes projetos. Em **Meus workflows**, retome, edite ou exclua os fluxos salvos. A exclusão remove os registros de instalação da Oficina, preserva arquivos já instalados nas pastas dos projetos e pede confirmação.
+Abra **Workflows** e escolha a entrega. Use o modelo diretamente ou personalize uma cópia no canvas. Os mesmos modelos servem para diferentes projetos. Em **Meus workflows**, retome, edite ou exclua os fluxos salvos. A exclusão remove os registros locais de instalação do That's Flow Agents, preserva arquivos já instalados nas pastas dos projetos e pede confirmação.
 
 | Modelo | O que levar ao Codex | Resultado esperado |
 | --- | --- | --- |
@@ -22,7 +22,7 @@ Abra **Workflows** e escolha a entrega. Use o modelo diretamente ou personalize 
 
 Para passar de **Estruturar um produto** para código, abra **Continuar em outro modelo → Implementar pelo briefing**. Cole no formulário o briefing final produzido no Codex. O pedido pode ser inteiramente textual. Se a pasta for de um projeto novo, marque **Projeto novo** e disponibilize `hm-init` ao Codex.
 
-Na primeira instalação de um modelo, a Oficina salva o workflow e os recursos necessários na biblioteca para manter o vínculo com o projeto. Instalações com conteúdo idêntico reutilizam a versão salva. Personalizar cria uma cópia editável. Preparar ou copiar instruções por si só não cria um workflow salvo.
+Na primeira instalação de um modelo, o That's Flow Agents salva o workflow e os recursos necessários na biblioteca para manter o vínculo com o projeto. Instalações com conteúdo idêntico reutilizam a versão salva. Personalizar cria uma cópia editável. Preparar ou copiar instruções por si só não cria um workflow salvo.
 
 ### Preparar o trabalho
 
@@ -31,41 +31,42 @@ Na primeira instalação de um modelo, a Oficina salva o workflow e os recursos 
 3. Cole o conteúdo no Codex aberto na pasta de trabalho. Em **Comando e instalação manual**, você pode baixar a skill ou copiar o comando novamente. O formulário mantém o briefing até ser fechado.
 4. Responda às perguntas e aprove as mudanças na conversa do Codex. Alterar frames exige acesso de edição no Figma. O executor precisa de permissão de gravação para registrar as entregas locais em `resultados/<slug>/`, inclusive ao receber instruções por cópia.
 
-Ao continuar em outro modelo, a Oficina mantém o briefing e as referências em seus respectivos campos. Cole também a entrega produzida pelo Codex. Por exemplo, ao passar de **Validar layout** para **Ajustar no Figma**, acrescente os itens aprovados e o frame de destino. A Oficina prepara as instruções. Acompanhe o progresso e consulte os resultados no ambiente de execução.
+Ao continuar em outro modelo, o That's Flow Agents mantém o briefing e as referências em seus respectivos campos. Cole também a entrega produzida pelo Codex. Por exemplo, ao passar de **Validar layout** para **Ajustar no Figma**, acrescente os itens aprovados e o frame de destino. O estúdio prepara as instruções. Acompanhe o progresso e consulte os resultados no ambiente de execução.
 
-Abra **Etapas e entregas** para conferir o agente, a entrega, a skill prioritária (quando definida) e as skills vinculadas ao agente em cada etapa. **Instruções da etapa** mostra os detalhes e as dependências. Nos agentes padrão, `pesquisador-ux` já traz `roteiro-de-entrevista` e `sintese-de-pesquisa`, `avaliador-ux` traz `analise-heuristica`, `designer-ui` traz `revisao-figma`, `especialista-acessibilidade` traz `revisao-acessibilidade`, `engenheiro-software` traz `hm-engineer` e `qa-produto` traz `hm-qa`. Se a etapa prioriza uma skill vinculada ao agente, a Oficina inclui suas instruções uma única vez naquela etapa. Marcar **Projeto novo** acrescenta o pedido de usar `hm-init` ao comando desta execução.
+Abra **Etapas e entregas** para conferir o agente, a entrega, a skill prioritária (quando definida) e as skills vinculadas ao agente em cada etapa. **Instruções da etapa** mostra os detalhes e as dependências. Nos agentes padrão, `pesquisador-ux` já traz `roteiro-de-entrevista` e `sintese-de-pesquisa`, `avaliador-ux` traz `analise-heuristica`, `designer-ui` traz `revisao-figma`, `especialista-acessibilidade` traz `revisao-acessibilidade`, `engenheiro-software` traz `hm-engineer` e `qa-produto` traz `hm-qa`. Se a etapa prioriza uma skill vinculada ao agente, o compilador inclui suas instruções uma única vez naquela etapa. Marcar **Projeto novo** acrescenta o pedido de usar `hm-init` ao comando desta execução.
 
 ## PRD e roadmap (MVP pessoal)
 
-A Oficina é um estúdio pessoal para organizar **Skills**, **Agentes**, **Personas Sintéticas** e montar **Workflows** em canvas para cada projeto, preparando a base para fluxos assistidos por IA. Consulte o [PRD geral da Oficina](docs/PRD-oficina-workflow-studio.prd) para o escopo completo e decisões de produto.
+O **That's Flow Agents** (anteriormente *Oficina*) é um estúdio pessoal para organizar **Skills**, **Agentes**, **Personas Sintéticas** e montar **Workflows** em canvas para cada projeto, preparando a base para fluxos assistidos por IA. Consulte o [PRD geral do That's Flow Agents](docs/PRD-oficina-workflow-studio.prd) para o escopo completo e decisões de produto.
 
 | Etapa | Foco | Estado |
 | --- | --- | --- |
-| **Etapa A (2.14)** | Entregáveis e modo de ação por etapa no Canvas (Relatório, Briefing/orçamento, Figma, Validar código sem editar, Construir/alterar código) + cópia rápida do acionador `$workflow` | Concluída e validada (`25/25` testes) |
+| **Etapa A (2.14)** | Entregáveis e modo de ação por etapa no Canvas (Relatório, Briefing/orçamento, Figma, Validar código sem editar, Construir/alterar código) + cópia rápida do acionador `$workflow` | Concluída e validada (`36/36` testes) |
 | **Etapa B (3.0a)** | Cofre pessoal no Supabase (migration `20261220172355`, conta de dono único ativa com signups bloqueados, fluxo PKCE, backup idempotente em 3 fases e restauração com cópia local) | Concluída e configurada |
-| **Etapa C** | CLI global (`oficina` em `bin/oficina.mjs`, vinculado via `npm.cmd link`) para listar workflows da pasta, puxar do Cofre Supabase (`oficina pull`) e copiar/preparar o acionador (`oficina run`) | Concluída e ativa no terminal |
+| **Etapa C** | CLI global (`flow-agents` em `bin/flow-agents.mjs`, vinculado via `npm.cmd link`) para listar workflows da pasta, puxar do Cofre Supabase (`flow-agents pull`) e copiar/preparar o acionador (`flow-agents run`) | Concluída e ativa no terminal |
+| **Publicação Vercel** | Deploy independente na Vercel conectado à branch `main`, com `vercel.json` (headers de segurança) e integração ao Cofre Supabase | Configurada |
 | **Etapa D (3.1)** | Soluções com IA via Supabase Edge Functions (chaves seguras no servidor para criar/refinar skills e apoiar fluxos com revisão humana) | Próxima etapa |
 
 ## Dados locais e Cofre pessoal (Supabase)
 
-A migração para UUIDs e datas em UTC ocorre na primeira abertura da versão atual em cada origem. As chaves antigas continuam no navegador. Consulte [migração local, recuperação e contrato de dados do Supabase](docs/migracao-local-v3.md) e [configuração da Fase 3.0](docs/supabase-fase-3.0.md).
+A migração para UUIDs e datas em UTC ocorre na primeira abertura da versão atual em cada origem. As chaves internas do `localStorage` (`oficina-v3` e `oficina-v3-backup`) e do `IndexedDB` (`oficina-projects`) foram mantidas inalteradas na mudança de nome para preservar todos os dados já salvos no navegador. Consulte [migração local, recuperação e contrato de dados do Supabase](docs/migracao-local-v3.md) e [configuração da Fase 3.0](docs/supabase-fase-3.0.md).
 
-Nenhum dado é enviado automaticamente: a biblioteca opera localmente por padrão (`oficina-v3`) e você pode abrir o botão **Cofre** no topo da Oficina para baixar um backup `.json` local ou entrar na sua conta única de proprietário no Supabase (código/link OTP com PKCE ou e-mail e senha, com novos cadastros desativados no servidor) para **Salvar na nuvem** e **Restaurar da nuvem**. Antes de qualquer envio ou restauração, a Oficina grava uma cópia local automática em `oficina-v3-backup`.
+Nenhum dado é enviado automaticamente: a biblioteca opera localmente por padrão e você pode abrir o botão **Cofre** no topo do That's Flow Agents para baixar um backup `.json` local (`flow-agents-backup-AAAA-MM-DD.json`) ou entrar na sua conta única de proprietário no Supabase (código/link OTP com PKCE ou e-mail e senha, com novos cadastros desativados no servidor) para **Salvar na nuvem** e **Restaurar da nuvem**. Antes de qualquer envio ou restauração, o aplicativo grava uma cópia local automática em `oficina-v3-backup`.
 
-## Acionador rápido via CLI (`oficina`)
+## Acionador rápido via CLI (`flow-agents`)
 
-O binário `oficina` (`bin/oficina.mjs`) fica disponível globalmente em qualquer terminal após rodar `npm.cmd link` uma vez na pasta da Oficina (ou localmente via `npm.cmd run oficina -- <comando>`).
+O binário `flow-agents` (`bin/flow-agents.mjs`) fica disponível globalmente em qualquer terminal após rodar `npm.cmd link` uma vez na pasta do projeto (ou localmente via `npm.cmd run flow-agents -- <comando>`).
 
 Comandos disponíveis dentro da pasta do projeto onde você vai trabalhar:
 
-- `oficina` (ou `oficina list`): lista os workflows e skills instalados em `.agents/skills/` e `.codex/skills/` daquela pasta.
-- `oficina run <slug> "Seu briefing"` (ou atalho `oficina <slug> "Seu briefing"`): valida o workflow, monta `$<slug> Seu briefing` e copia direto para a área de transferência do Windows em UTF-16LE (preservando acentuação), pronto para colar no Codex ou agente de código.
-- `oficina login` / `oficina logout`: autentica o CLI no seu Cofre Supabase (com senha oculta ou código OTP; sessão salva localmente em `~/.oficina/session.json`, fora de qualquer repositório Git).
-- `oficina pull` e `oficina pull <slug> [--force]`: lista seus workflows completos salvos no Supabase e instala `.agents/skills/<slug>/SKILL.md` diretamente na pasta atual sem abrir o navegador (validando etapas, bloqueando symlinks externos e preservando edições locais, salvo com `--force`).
+- `flow-agents` (ou `flow-agents list`): lista os workflows e skills instalados em `.agents/skills/` e `.codex/skills/` daquela pasta.
+- `flow-agents run <slug> "Seu briefing"` (ou atalho `flow-agents <slug> "Seu briefing"`): valida o workflow, monta `$<slug> Seu briefing` e copia direto para a área de transferência do Windows em UTF-16LE (preservando acentuação), pronto para colar no Codex ou agente de código.
+- `flow-agents login` / `flow-agents logout`: autentica o CLI no seu Cofre Supabase (com senha oculta ou código OTP; sessão salva localmente em `~/.flow-agents/session.json`, com leitura compatível de `~/.oficina/session.json`, fora de qualquer repositório Git).
+- `flow-agents pull` e `flow-agents pull <slug> [--force]`: lista seus workflows completos salvos no Supabase e instala `.agents/skills/<slug>/SKILL.md` diretamente na pasta atual sem abrir o navegador (validando etapas, bloqueando symlinks externos e preservando edições locais, salvo com `--force`).
 
 ## Componentes e biblioteca de Skills
 
-A Oficina usa Vite, Tailwind e componentes locais do shadcn/ui em `src/components/ui`. A configuração fica em `components.json`, e as cores e estilos compartilhados em `src/theme.css`. A biblioteca, os campos do editor e os controles dos workflows usam React, preservando o canvas e a integração com pastas locais em JavaScript.
+O That's Flow Agents usa Vite, Tailwind e componentes locais do shadcn/ui em `src/components/ui`. A configuração fica em `components.json`, e as cores e estilos compartilhados em `src/theme.css`. A biblioteca, os campos do editor e os controles dos workflows usam React, preservando o canvas e a integração com pastas locais em JavaScript.
 
 Na biblioteca, clique no título ou no card para ler a skill. Use o menu de três pontos para editar, duplicar, exportar ou excluir. Remova vínculos com workflows antes de excluir. O arquivo exportado contém os campos `name` e `description` e o corpo Markdown. Outros metadados, scripts e anexos do arquivo original não são armazenados.
 
@@ -90,7 +91,7 @@ Exemplo rápido de uso:
 3. Adicione *Priorizar melhorias* com `product-designer`. Em **Personalizar etapa**, confira se a segunda etapa recebe o resultado da primeira.
 4. Prepare o fluxo para o Codex, informe o briefing e instale na pasta desejada. Outra opção é salvar o arquivo baixado em `.agents/skills/revisao-checkout/SKILL.md`.
 5. No Codex ou agente de código aberto na pasta do projeto, cole `$revisao-checkout` seguido do seu briefing. Com o MCP do Figma autorizado, o agente pode consultar ou editar o frame; sem acesso, anexe link ou captura.
-6. Confira os registros de cada etapa em `resultados/revisao-checkout/` (ou subpastas `execucao-01/`, `execucao-02/` em execuções seguintes). A Oficina prepara e instala as instruções; a execução ocorre no ambiente de IA do projeto.
+6. Confira os registros de cada etapa em `resultados/revisao-checkout/` (ou subpastas `execucao-01/`, `execucao-02/` em execuções seguintes). O That's Flow Agents prepara e instala as instruções; a execução ocorre no ambiente de IA do projeto.
 
 Personas geram hipóteses sintéticas. Valide com pessoas reais antes de tratar essas hipóteses como evidência.
 
@@ -104,17 +105,19 @@ No workflow, escolha **Usar como referência** para orientar a análise ou **Sim
 
 ## Projetos locais
 
-Use Chrome ou Edge em http://localhost:4173. A Oficina usa o seletor de pastas do navegador e guarda os vínculos no IndexedDB desta origem. O navegador pode pedir acesso novamente.
+Use Chrome ou Edge em http://localhost:4173 ou na URL HTTPS publicada na Vercel. O That's Flow Agents usa o seletor de pastas do navegador e guarda os vínculos no IndexedDB desta origem. O navegador pode pedir acesso novamente.
 
-1. Em Projetos, use **Importar arquivos** para escolher um ou mais `SKILL.md`. Em navegadores compatíveis, **Importar pasta de skills** procura na pasta escolhida e até três níveis abaixo dela. Você pode selecionar uma skill ou uma biblioteca como `%USERPROFILE%\.agents\skills` ou `%USERPROFILE%\.codex\skills`. Marque as skills desejadas e confirme. A Oficina ignora nomes repetidos e arquivos acima de 1 MB. A importação copia nome, descrição e instruções. Revise referências a scripts, imagens ou outros arquivos auxiliares antes de usar.
+1. Em Projetos, use **Importar arquivos** para escolher um ou mais `SKILL.md`. Em navegadores compatíveis, **Importar pasta de skills** procura na pasta escolhida e até três níveis abaixo dela. Você pode selecionar uma skill ou uma biblioteca como `%USERPROFILE%\.agents\skills` ou `%USERPROFILE%\.codex\skills`. Marque as skills desejadas e confirme. O aplicativo ignora nomes repetidos e arquivos acima de 1 MB. A importação copia nome, descrição e instruções. Revise referências a scripts, imagens ou outros arquivos auxiliares antes de usar.
 2. Em **Agentes**, vincule as skills recorrentes aos responsáveis. Em **Workflows**, escolha os agentes de cada etapa.
-3. Em Projetos → Vincular pasta, escolha a raiz do projeto de destino. Selecione o projeto e marque os workflows. A instalação cria .agents/skills/<nome>/SKILL.md. Revise o conteúdo antes de incluir o arquivo no Git, especialmente se houver dados de pesquisa.
-4. No Codex aberto nessa pasta, invoque $nome-do-workflow seguido do briefing. Para atualizar, instale novamente. A Oficina registra a última instalação e preserva arquivos divergentes editados fora dela. Desvincular ou renomear não apaga instalações anteriores.
+3. Em Projetos → Vincular pasta, escolha a raiz do projeto de destino. Selecione o projeto e marque os workflows. A instalação cria `.agents/skills/<nome>/SKILL.md`. Revise o conteúdo antes de incluir o arquivo no Git, especialmente se houver dados de pesquisa.
+4. No Codex aberto nessa pasta, invoque `$nome-do-workflow` seguido do briefing. Para atualizar, instale novamente. O aplicativo registra a última instalação e preserva arquivos divergentes editados fora dele. Desvincular ou renomear não apaga instalações anteriores.
 
 ## Agentes e skills
 
 Em Agentes → Criar agente, escolha Manual, Texto livre ou Importar arquivo (.md de até 1 MB). Texto livre reaproveita a descrição na revisão, sem chamar IA. A seleção de skills é opcional.
 
-Vincule ao agente os métodos que ele costuma usar em vários trabalhos. As etapas que usam esse agente recebem as skills vinculadas quando a Oficina gera as instruções. Se uma tarefa pede um método específico, priorize a skill em **Personalizar etapa**. As demais skills do agente ficam disponíveis como apoio. Para aplicar alterações a uma instalação existente, prepare e instale o workflow novamente.
+Vincule ao agente os métodos que ele costuma usar em vários trabalhos. As etapas que usam esse agente recebem as skills vinculadas quando o That's Flow Agents gera as instruções, para aplicação conforme o contexto. Se uma tarefa pede um método específico, priorize a skill em **Personalizar etapa**. A skill escolhida mantém prioridade e suas instruções aparecem uma vez por etapa. Para aplicar alterações a uma instalação existente, prepare e instale o workflow novamente.
 
-O AGENT.md exportado inclui no cabeçalho YAML a cor (`avatar_color`) e os nomes técnicos das skills, por exemplo `skills: [revisao-figma]`. Ao importar, a Oficina procura nomes exatos na biblioteca e avisa quais ficaram sem vínculo. Para levar as instruções para outra biblioteca, importe primeiro as skills e depois o agente.
+Ao revisar agentes com vínculos incompletos, abra o editor do agente e use **Adicionar skills sugeridas**. A ação apresenta as skills disponíveis ainda não vinculadas. Salve o agente para confirmar a inclusão. A restauração do Cofre preserva os vínculos gravados na nuvem, inclusive remoções feitas anteriormente. Em backups antigos, confira os agentes restaurados e complete seus vínculos conforme necessário. Ao criar um agente padrão ausente a partir de um modelo, o That's Flow Agents usa as instruções completas de `hm-engineer` e `hm-qa` e associa outras skills sugeridas já disponíveis na biblioteca.
+
+O AGENT.md exportado inclui no cabeçalho YAML a cor (`avatar_color`) e os nomes técnicos das skills, por exemplo `skills: [revisao-figma]`. Ao importar, o aplicativo procura nomes exatos na biblioteca e avisa quais ficaram sem vínculo. Para levar as instruções para outra biblioteca, importe primeiro as skills e depois o agente.

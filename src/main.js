@@ -154,7 +154,7 @@ function render(focusName) {
           <button class="button soft vault-trigger ${buttonVariants({variant:'outline',size:'sm'})}" id="open-vault" type="button" aria-label="Abrir cofre na nuvem">
             ${icons.cloud}<span>Cofre</span>
           </button>
-          <div class="local">Oficina · Workflow Studio</div>
+          <div class="local">That&#39;s Flow Agents</div>
         </div>
       </nav>
 
@@ -216,7 +216,7 @@ function renderWorkflow(selected) {
   return `
     <div class="switch" id="flow-picker"></div>
     <header class="topbar">
-      <div class="title-block"><span class="eyebrow lime">Oficina / Workflow</span><h1>${esc(state.name)}</h1><p>${esc(state.description)}</p></div>
+      <div class="title-block"><span class="eyebrow lime">That&#39;s Flow Agents / Workflow</span><h1>${esc(state.name)}</h1><p>${esc(state.description)}</p></div>
       <div class="top-actions" id="flow-actions"></div>
     </header>
     <div class="work-area">

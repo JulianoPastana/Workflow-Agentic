@@ -6,12 +6,47 @@ import {
   defaultDelivery,
   defaultAgents,
   defaultSkills,
-  defaultAgentSkills
+  defaultAgentSkills,
+  suggestedAgentSkills
 } from '../src/templates.js'
 import { compileWorkflow } from '../src/workflowCompiler.js'
 import { entity, openLibrary, snapshotOf, STORAGE_KEY } from '../src/storage.js'
 
 const briefing = templates.find(template => template.id === 'codigo-briefing')
+
+test('sugestões completam vínculos parciais sem alterar escolhas nem usar nomes ambíguos', () => {
+  const engineer = entity({name:'hm-engineer', description:'Método', instructions:'Instruções'})
+  const performance = entity({name:'hm-performance', description:'Método', instructions:'Instruções'})
+  const duplicate = entity({name:'hm-data-integrity', description:'Método', instructions:'Instruções'})
+  const duplicate2 = entity({name:'hm-data-integrity', description:'Outro', instructions:'Instruções'})
+  const custom = entity({name:'meu-metodo', description:'Método', instructions:'Instruções'})
+  const agent = entity({name:'engenheiro-software',description:'Papel',instructions:'Instruções',skill_ids:[custom.id, engineer.id]})
+  const skills = [engineer,performance,duplicate,duplicate2,custom]
+  assert.deepEqual(suggestedAgentSkills(agent,skills).map(skill=>skill.id),[performance.id])
+  assert.deepEqual(agent.skill_ids,[custom.id,engineer.id])
+})
+
+test('recriação de agente sem skill HM preserva instruções completas', () => {
+  const library={agents:[],skills:[],personas:[]}
+  createTemplate(briefing,library)
+  const engineer=library.skills.find(skill=>skill.name==='hm-engineer')
+  const qa=library.skills.find(skill=>skill.name==='hm-qa')
+  assert.ok(engineer.instructions.length>1000)
+  assert.ok(qa.instructions.length>1000)
+})
+
+test('templates associam skills opcionais disponíveis a agentes novos', () => {
+  const designer = entity({name:'hm-designer',description:'Método',instructions:'Avalie produto'})
+  const ux = entity({name:'hm-ux-flow',description:'Método',instructions:'Avalie fluxo'})
+  const library={agents:[],skills:[designer,ux],personas:[]}
+  createTemplate(templates.find(item=>item.id==='produto'),library)
+  const agent=library.agents.find(item=>item.name==='product-designer')
+  assert.deepEqual(agent.skill_ids,[designer.id,ux.id])
+  agent.skill_ids=[designer.id]
+  assert.deepEqual(suggestedAgentSkills(agent,library.skills).map(skill=>skill.id),[ux.id])
+  createTemplate(templates.find(item=>item.id==='produto'),library)
+  assert.deepEqual(agent.skill_ids,[designer.id])
+})
 
 test('briefing textual orienta implementação, QA e correções sem exigir design', () => {
   const library = { agents: [], skills: [], personas: [] }

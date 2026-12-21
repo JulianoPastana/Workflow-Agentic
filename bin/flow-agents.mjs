@@ -19,8 +19,9 @@ import {
 const SLUG_PATTERN = /^[a-z0-9][a-z0-9-]{0,63}$/
 const RESERVED_WINDOWS = /^(con|prn|aux|nul|com\d|lpt\d)$/i
 const STUDIO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
-const SESSION_DIR = path.join(os.homedir(), '.oficina')
+const SESSION_DIR = path.join(os.homedir(), '.flow-agents')
 const SESSION_FILE = path.join(SESSION_DIR, 'session.json')
+const LEGACY_SESSION_FILE = path.join(os.homedir(), '.oficina', 'session.json')
 
 function assertValidSlug(slug) {
   if (!SLUG_PATTERN.test(slug) || RESERVED_WINDOWS.test(slug)) {
@@ -47,8 +48,13 @@ async function readStudioEnv() {
       parsed[key] = val
     }
   }
-  const url = process.env.OFICINA_SUPABASE_URL || parsed.VITE_SUPABASE_URL || process.env.VITE_SUPABASE_URL
+  const url =
+    process.env.FLOW_AGENTS_SUPABASE_URL ||
+    process.env.OFICINA_SUPABASE_URL ||
+    parsed.VITE_SUPABASE_URL ||
+    process.env.VITE_SUPABASE_URL
   const key =
+    process.env.FLOW_AGENTS_SUPABASE_PUBLISHABLE_KEY ||
     process.env.OFICINA_SUPABASE_PUBLISHABLE_KEY ||
     parsed.VITE_SUPABASE_PUBLISHABLE_KEY ||
     process.env.VITE_SUPABASE_PUBLISHABLE_KEY
@@ -58,11 +64,14 @@ async function readStudioEnv() {
 }
 
 async function loadSavedSession() {
-  try {
-    return JSON.parse(await fs.readFile(SESSION_FILE, 'utf8'))
-  } catch {
-    return null
+  for (const candidate of [SESSION_FILE, LEGACY_SESSION_FILE]) {
+    try {
+      return JSON.parse(await fs.readFile(candidate, 'utf8'))
+    } catch {
+      // try next path
+    }
   }
+  return null
 }
 
 async function saveSession(session) {
@@ -85,18 +94,18 @@ async function getAuthenticatedClient() {
   })
   const saved = await loadSavedSession()
   if (!saved?.access_token || !saved?.refresh_token) {
-    throw Error('Nenhuma sessão ativa no CLI. Execute "oficina login" primeiro.')
+    throw Error('Nenhuma sessão ativa no CLI. Execute "flow-agents login" primeiro.')
   }
   const { data, error } = await client.auth.setSession({
     access_token: saved.access_token,
     refresh_token: saved.refresh_token
   })
   if (error || !data?.session) {
-    throw Error('Sessão expirada ou inválida. Execute "oficina login" novamente.')
+    throw Error('Sessão expirada ou inválida. Execute "flow-agents login" novamente.')
   }
   const { data: userData, error: userError } = await client.auth.getUser()
   if (userError || !userData?.user) {
-    throw Error('Sessão inválida. Execute "oficina login" novamente.')
+    throw Error('Sessão inválida. Execute "flow-agents login" novamente.')
   }
   await saveSession(data.session)
   return { client, userId: userData.user.id }
@@ -147,7 +156,7 @@ async function cmdList(cwd) {
   const skills = await findLocalSkills(cwd)
   if (!skills.length) {
     console.log('Nenhum workflow/skill encontrado em .agents/skills ou .codex/skills nesta pasta.')
-    console.log('Dica: use "oficina pull" para baixar do seu Cofre Supabase ou instale pela aba Projetos da Oficina.')
+    console.log('Dica: use "flow-agents pull" para baixar do seu Cofre Supabase ou instale pela aba Projetos do That\'s Flow Agents.')
     return
   }
   console.log(`Skills e workflows disponíveis em ${path.basename(cwd)}:\n`)
@@ -155,20 +164,20 @@ async function cmdList(cwd) {
     console.log(`  $${item.slug.padEnd(26)} ${item.description}`)
   }
   console.log('\nPara preparar e copiar o acionador com briefing:')
-  console.log(`  oficina run ${skills[0].slug} "Descreva aqui o objetivo da tarefa"`)
+  console.log(`  flow-agents run ${skills[0].slug} "Descreva aqui o objetivo da tarefa"`)
 }
 
 async function cmdRun(cwd, args) {
   const [slug, ...rest] = args
   if (!slug) {
-    throw Error('Informe o slug do workflow. Exemplo: oficina run revisao-portfolio "Revise a home mobile"')
+    throw Error('Informe o slug do workflow. Exemplo: flow-agents run revisao-portfolio "Revise a home mobile"')
   }
   assertValidSlug(slug)
   const skills = await findLocalSkills(cwd)
   const match = skills.find(item => item.slug === slug)
   if (!match) {
     throw Error(
-      `Workflow "$${slug}" não está instalado nesta pasta. Use "oficina pull ${slug}" ou instale pela aba Projetos.`
+      `Workflow "$${slug}" não está instalado nesta pasta. Use "flow-agents pull ${slug}" ou instale pela aba Projetos.`
     )
   }
 
@@ -246,6 +255,7 @@ async function cmdLogin() {
 
 async function cmdLogout() {
   await fs.rm(SESSION_FILE, { force: true })
+  await fs.rm(LEGACY_SESSION_FILE, { force: true })
   console.log('Sessão local do CLI removida.')
 }
 
@@ -272,20 +282,20 @@ async function cmdPull(cwd, args) {
       console.log(`  ${workflowSlug(flow).padEnd(26)} ${flow.description || flow.name}`)
     }
     console.log('\nPara instalar um workflow nesta pasta:')
-    console.log(`  oficina pull ${workflowSlug(flows[0])}`)
+    console.log(`  flow-agents pull ${workflowSlug(flows[0])}`)
     return
   }
 
   const matchingFlows = flows.filter(flow => workflowSlug(flow) === slugArg)
   if (!matchingFlows.length) {
-    throw Error(`Workflow "${slugArg}" não encontrado no cofre. Use "oficina pull" para listar os disponíveis.`)
+    throw Error(`Workflow "${slugArg}" não encontrado no cofre. Use "flow-agents pull" para listar os disponíveis.`)
   }
   if (matchingFlows.length > 1) {
-    throw Error(`Há mais de um workflow no cofre com o destino "${slugArg}". Renomeie um deles na Oficina antes de instalar.`)
+    throw Error(`Há mais de um workflow no cofre com o destino "${slugArg}". Renomeie um deles no That's Flow Agents antes de instalar.`)
   }
   const targetFlow = matchingFlows[0]
   if (!targetFlow.steps.length || targetFlow.steps.some(step => !step.title?.trim() || !step.agent_id)) {
-    throw Error(`O workflow "${targetFlow.name}" ainda está em rascunho (etapa sem título ou sem agente). Complete-o na Oficina antes de instalar.`)
+    throw Error(`O workflow "${targetFlow.name}" ainda está em rascunho (etapa sem título ou sem agente). Complete-o no That's Flow Agents antes de instalar.`)
   }
 
   const compiled = compileWorkflow(targetFlow, model.library)
@@ -301,7 +311,7 @@ async function cmdPull(cwd, args) {
 
   if (existing !== null && existing !== compiled && !force) {
     throw Error(
-      `O arquivo .agents/skills/${slugArg}/SKILL.md já existe com conteúdo diferente. Revise ou use "oficina pull ${slugArg} --force" para atualizar.`
+      `O arquivo .agents/skills/${slugArg}/SKILL.md já existe com conteúdo diferente. Revise ou use "flow-agents pull ${slugArg} --force" para atualizar.`
     )
   }
 
@@ -321,19 +331,19 @@ async function cmdPull(cwd, args) {
       ? `✔ $${slugArg} já estava atualizado em .agents/skills/${slugArg}/SKILL.md`
       : `✔ $${slugArg} instalado em .agents/skills/${slugArg}/SKILL.md`
   )
-  console.log(`Acione com: oficina run ${slugArg} "Seu briefing"`)
+  console.log(`Acione com: flow-agents run ${slugArg} "Seu briefing"`)
 }
 
 function printHelp() {
-  console.log(`Oficina CLI — Acionador rápido de workflows
+  console.log(`That's Flow Agents CLI — Acionador rápido de workflows
 
 Uso dentro da pasta de qualquer projeto:
-  oficina                         Lista workflows/skills instalados na pasta atual
-  oficina run <slug> [briefing]   Prepara e copia o acionador $<slug> com o briefing
-  oficina login                   Autentica no seu Cofre Pessoal (Supabase)
-  oficina logout                  Remove a sessão local do CLI
-  oficina pull                    Lista workflows salvos no seu Cofre Supabase
-  oficina pull <slug> [--force]   Baixa e instala .agents/skills/<slug>/SKILL.md nesta pasta
+  flow-agents                         Lista workflows/skills instalados na pasta atual
+  flow-agents run <slug> [briefing]   Prepara e copia o acionador $<slug> com o briefing
+  flow-agents login                   Autentica no seu Cofre Pessoal (Supabase)
+  flow-agents logout                  Remove a sessão local do CLI
+  flow-agents pull                    Lista workflows salvos no seu Cofre Supabase
+  flow-agents pull <slug> [--force]   Baixa e instala .agents/skills/<slug>/SKILL.md nesta pasta
 `)
 }
 
@@ -359,7 +369,7 @@ async function main() {
     case '-h':
       return printHelp()
     default:
-      // Shorthand: `oficina revisao-portfolio "Briefing"` acts as `oficina run`
+      // Shorthand: `flow-agents revisao-portfolio "Briefing"` acts as `flow-agents run`
       if (SLUG_PATTERN.test(subcommand)) {
         return await cmdRun(cwd, [subcommand, ...args])
       }

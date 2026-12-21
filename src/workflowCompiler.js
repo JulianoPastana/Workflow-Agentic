@@ -15,7 +15,7 @@ export function workflowSlug(flow) {
     .replace(/[\u0300-\u036f]/g, '')
     .replace(/[^a-z0-9]+/g, '-')
     .slice(0, 64)
-    .replace(/^-|-$/g, '') || 'oficina'
+    .replace(/^-|-$/g, '') || 'flow-agents'
 }
 
 export function compileWorkflow(flow, library, {inChat=false}={}) {
@@ -49,7 +49,7 @@ export function compileWorkflow(flow, library, {inChat=false}={}) {
         .map(id => {
           const skill = findResource('skill', id)
           return skill
-            ? 'Skill opcional do agente (priorize a skill da etapa, se indicada): ' + editorValues(skill).join(' — ')
+            ? 'Skill do agente (aplique quando pertinente ao escopo; priorize a skill da etapa, se indicada): ' + editorValues(skill).join(' — ')
             : ''
         })
         .filter(Boolean)

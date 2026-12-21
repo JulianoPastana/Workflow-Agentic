@@ -1,8 +1,8 @@
-# Oficina · Configuração do Supabase (Fase 3.0)
+# That's Flow Agents · Configuração do Supabase (Fase 3.0)
 
-**Atualizado:** 20 de dezembro de 2026  
+**Atualizado:** 21 de dezembro de 2026
 **Projeto Supabase:** `Worklow-Agentic` (`uvzjobcpdpbhrscgytyl`, `us-east-1`, PostgreSQL 17)  
-**Estado:** Fase **3.0a concluída** — esquema das 9 tabelas, migration de entregáveis (`20261220172355`), 45 políticas RLS, suíte SQL (`17/17 ok`), Cofre Pessoal no frontend (`src/CloudVault.jsx`), CLI global (`bin/oficina.mjs`) e conta única do proprietário com signups públicos bloqueados no Supabase Auth.
+**Estado:** Fase **3.0a concluída** — esquema das 9 tabelas, migration de entregáveis (`20261220172355`), 45 políticas RLS, suíte SQL (`17/17 ok`), Cofre Pessoal no frontend (`src/CloudVault.jsx`), CLI global `flow-agents` (`bin/flow-agents.mjs`) e conta única do proprietário com signups públicos bloqueados no Supabase Auth.
 
 ---
 
@@ -19,7 +19,7 @@ Este documento registra a arquitetura implementada no banco de dados e no client
 | Modelo de variáveis públicas e proteção no Git | Concluído | [.env.example](../.env.example), [.gitignore](../.gitignore) |
 | Guia rápido da pasta `supabase/` | Concluído | [supabase/README.md](../supabase/README.md) |
 | Autenticação PKCE de dono único e Cofre Pessoal no frontend (`@supabase/supabase-js` sob demanda) | Concluído | [src/cloudSync.js](../src/cloudSync.js), [src/CloudVault.jsx](../src/CloudVault.jsx) |
-| Integração do Cofre no CLI global (`oficina login` e `oficina pull`) | Concluído | [bin/oficina.mjs](../bin/oficina.mjs) |
+| Integração do Cofre no CLI global (`flow-agents login` e `flow-agents pull`) | Concluído | [bin/flow-agents.mjs](../bin/flow-agents.mjs) |
 | Usuário proprietário criado, `http://localhost:4173` configurado e signups públicos desativados | Concluído | Painel Supabase → Authentication |
 
 ---
@@ -101,6 +101,6 @@ Com o Cofre Pessoal e a sessão autenticada prontos, o próximo passo é usar **
 
 ### 3.2 Fase 3.0b (Opcional) — Sincronização automática contínua
 
-A Fase 3.0a já resolve backup, restauração entre navegadores e distribuição rápida para projetos via `oficina pull`. Caso no futuro você passe a editar simultaneamente em mais de uma máquina e deseje sync em segundo plano:
+A Fase 3.0a já resolve backup, restauração entre navegadores e distribuição rápida para projetos via `flow-agents pull`. Caso no futuro você passe a editar simultaneamente em mais de uma máquina e deseje sync em segundo plano:
 - [ ] Encapsular o sync de 3 fases em uma função RPC Postgres transacional (`sync_library(payload jsonb)`).
 - [ ] Definir política automática de conflito por `updated_at` e fila offline.

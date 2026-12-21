@@ -1,4 +1,5 @@
 import { entity } from './storage.js'
+import { hmDefaultInstructions } from './hmDefaultInstructions.js'
 
 export const defaultAgents = {
   'product-designer': 'Relaciona objetivos, necessidades do público e decisões de produto. Registra critérios de aceite e dúvidas.',
@@ -35,11 +36,11 @@ export const defaultSkills = {
   ],
   'hm-engineer': [
     'Audita arquitetura, segurança, resiliência, desempenho, custo e integridade do código.',
-    'Revise a integração com a arquitetura existente, resiliência, desempenho e integridade dos dados dentro do escopo autorizado.'
+    hmDefaultInstructions['hm-engineer']
   ],
   'hm-qa': [
     'Valida fluxos reais, testes, acessibilidade, integridade dos dados e gaps de qualidade.',
-    'Compare os resultados observados aos critérios de aceite. Execute somente verificações autorizadas e registre passos de reprodução, impacto e lacunas.'
+    hmDefaultInstructions['hm-qa']
   ]
 }
 
@@ -50,6 +51,24 @@ export const defaultAgentSkills = {
   'especialista-acessibilidade': ['revisao-acessibilidade'],
   'engenheiro-software': ['hm-engineer'],
   'qa-produto': ['hm-qa']
+}
+
+const optionalAgentSkills = {
+  'product-designer': ['hm-designer','hm-ux-flow'],
+  'avaliador-ux': ['hm-ux-flow'],
+  'designer-ui': ['emil-design-eng','design-taste-frontend'],
+  'design-engineer': ['emil-design-eng'],
+  'engenheiro-software': ['hm-performance','hm-data-integrity'],
+  'auditor-seguranca': ['hm-security'],
+  'engenheiro-deploy': ['hm-deploy','hm-security','hm-qa']
+}
+
+export function suggestedAgentSkills(agent, skills) {
+  const names = [...(defaultAgentSkills[agent.name] ?? []), ...(optionalAgentSkills[agent.name] ?? [])]
+  return names.flatMap(name => {
+    const matches = skills.filter(skill => skill.name === name)
+    return matches.length === 1 && !(agent.skill_ids ?? []).includes(matches[0].id) ? [matches[0]] : []
+  })
 }
 
 const deliveries = {
@@ -199,7 +218,9 @@ function ensureAgentId(library, name) {
     existing.skill_ids ??= []
     return existing.id
   }
-  const skill_ids = (defaultAgentSkills[name] ?? []).map(skill => ensureSkillId(library.skills, skill))
+  const required = (defaultAgentSkills[name] ?? []).map(skill => ensureSkillId(library.skills, skill))
+  const optional = suggestedAgentSkills({name,skill_ids:required}, library.skills).map(skill=>skill.id)
+  const skill_ids = [...required,...optional]
   const row = entity({
     name,
     description: defaultAgents[name],

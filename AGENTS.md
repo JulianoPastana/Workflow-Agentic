@@ -1,6 +1,6 @@
-# Oficina — Design e experiência de uso
+# That's Flow Agents — Design e experiência de uso
 
-Use os componentes shadcn/ui de `src/components/ui` e os tokens de `src/theme.css` ao criar ou revisar controles. Preserve a tipografia Instrument e a paleta da Oficina. Nas telas em JavaScript sem React, reutilize as variantes de botão e os estilos compartilhados.
+Use os componentes shadcn/ui de `src/components/ui` e os tokens de `src/theme.css` ao criar ou revisar controles. Preserve a tipografia Instrument e a paleta do That's Flow Agents. Nas telas em JavaScript sem React, reutilize as variantes de botão e os estilos compartilhados.
 
 Em toda tarefa de design, análise visual, UX ou implementação de interface neste projeto, leia e aplique a skill `emil-design-eng` em `.agents/skills/emil-design-eng/SKILL.md`, mesmo quando o usuário não a mencionar.
 

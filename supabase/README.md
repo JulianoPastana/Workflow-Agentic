@@ -1,4 +1,4 @@
-# Supabase · Oficina
+# Supabase · That's Flow Agents
 
 Projeto: `Worklow-Agentic` (`uvzjobcpdpbhrscgytyl`, us-east-1, Postgres 17).
 
@@ -23,7 +23,7 @@ Nove tabelas em `public`, iguais ao contrato de `src/supabaseRows.js`: `skills`,
 - `anon` não tem privilégios. `authenticated` tem só `select`, `insert`, `update` e `delete`. `TRUNCATE` foi revogado porque ignora a RLS.
 - RLS fica ativa em todas as tabelas, com uma política por operação e `owner_id = auth.uid()`.
 - Uma política restritiva bloqueia sessões anônimas (`is_anonymous`).
-- O navegador e o CLI `oficina` usam somente `VITE_SUPABASE_URL` e `VITE_SUPABASE_PUBLISHABLE_KEY` (`sb_publishable_...`, com bloqueio ativo contra `sb_secret_*` e JWTs `service_role`). Veja `.env.example`.
+- O navegador e o CLI `flow-agents` usam somente `VITE_SUPABASE_URL` e `VITE_SUPABASE_PUBLISHABLE_KEY` (`sb_publishable_...`, com bloqueio ativo contra `sb_secret_*` e JWTs `service_role`). Veja `.env.example`.
 - Operação em modo **dono único**: apenas a conta do proprietário existe no Supabase Auth (`flowType: 'pkce'`), com novos cadastros públicos desativados (*Allow new users to sign up* desligado).
 
 ## Ordem de sincronização (`src/cloudSync.js`)

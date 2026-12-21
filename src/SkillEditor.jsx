@@ -9,6 +9,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from './components/ui/tabs'
 import { AlertDialog, AlertDialogContent, AlertDialogTitle, AlertDialogDescription, AlertDialogCancel, AlertDialogAction, AlertDialogFooter } from './components/ui/alert-dialog'
 import { readFile,agentOptions } from './readMarkdown'
 import { AgentIdentity, AgentSkills } from './AgentFields'
+import { suggestedAgentSkills } from './templates'
 import './skillEditor.css'
 
 const modes=[['manual','Manual',PencilLine],['text','Texto livre',AlignLeft],['file','Importar arquivo',Upload]]
@@ -130,10 +131,18 @@ function ResourceEditor({old,initial,names,importFile,save,finish,agent,skills,s
     </div>
   }
   const configure=patch=>setOptions(prev=>({...prev,[mode]:{...prev[mode],...patch}}))
+  const suggestions=agent?suggestedAgentSkills({name:fields[0].trim(),skill_ids:settings.ids},skills):[]
   const formFields=()=>agent?<div className="agent-form">
     <AgentIdentity name={fields[0]} color={settings.color} onChange={color=>configure({color})}>{field(0)}</AgentIdentity>
     {field(1)}
     <AgentSkills skills={skills} ids={settings.ids} missing={settings.missing} onChange={ids=>configure({ids})}/>
+    {suggestions.length>0 && <div className="skill-field">
+      <p>Skills sugeridas para este agente · {suggestions.map(skill=>skill.name).join(', ')}</p>
+      <Button type="button" variant="outline" size="sm" onClick={()=>{
+        configure({ids:[...settings.ids,...suggestions.map(skill=>skill.id)]})
+        requestAnimationFrame(()=>document.getElementById('agent-skills')?.focus())
+      }}>Adicionar skills sugeridas</Button>
+    </div>}
     {field(2)}
   </div>:labels.map((_,i)=>field(i))
   return <Dialog open={open} onOpenChange={value=>{if(!value) requestClose()}}>

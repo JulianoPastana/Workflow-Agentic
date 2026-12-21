@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { openLibrary, STORAGE_KEY, entity, resourceFields } from '../src/storage.js'
 import { metadata } from '../src/readMarkdown.js'
 import { compileWorkflow, workflowSlug } from '../src/workflowCompiler.js'
+import { suggestedAgentSkills } from '../src/templates.js'
 import {
   fetchCloudTables,
   snapshotFromCloud,
@@ -24,6 +25,24 @@ const seed = {
     { id: 's2', title: 'Implementar ajuste', agent: 'designer', skill: '', persona: '', role: '', after: ['s1'] }
   ]
 }
+
+test('restauração preserva vínculos vazios e apresenta skills disponíveis como sugestão', () => {
+  const mem=new Map()
+  const storage={getItem:key=>mem.get(key)??null,setItem:(key,value)=>mem.set(key,value)}
+  const model=openLibrary(storage,collections,seed)
+  const skill=entity({name:'hm-designer',description:'Design',instructions:'Revisar produto'})
+  const agent=entity({name:'product-designer',description:'Produto',instructions:'Projetar',skill_ids:[]})
+  model.library.skills.push(skill)
+  model.library.agents.push(agent)
+  model.save(model)
+  const saved=JSON.parse(mem.get(STORAGE_KEY))
+  const restored=snapshotFromCloud({...saved,projects:[],project_workflows:[]},saved)
+  mem.set(STORAGE_KEY,JSON.stringify(restored))
+  const reopened=openLibrary(storage,collections,seed)
+  const product=reopened.library.agents.find(row=>row.id===agent.id)
+  assert.deepEqual(product.skill_ids,[])
+  assert.deepEqual(suggestedAgentSkills(product,reopened.library.skills).map(row=>row.id),[skill.id])
+})
 
 function createFakeSupabaseClient() {
   const db = new Map()

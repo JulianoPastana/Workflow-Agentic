@@ -117,7 +117,7 @@ function StageFields({step,steps,types,list,resource,updateSelected,updateAfter,
           else change(key+'_id',value||null)
         }}
         options={[...(values.unresolved[key]?[['missing',values.unresolved[key]]]:[]),
-          ['',key==='agent'?'Escolha um agente':'Nenhuma (usar as do agente)'],...options(key)]}/>
+          ['',key==='agent'?'Escolha um agente':key==='skill'?'Nenhuma (usar as do agente)':'Nenhuma'],...options(key)]}/>
       {hint && <span className="hint">{hint}</span>}
       {key==='persona' && persona && <details key={persona.id} className="stage-persona">
         <summary>Ver perfil sintético</summary>

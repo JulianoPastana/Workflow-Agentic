@@ -1,17 +1,17 @@
 {
-  "name": "oficina-workflow-studio",
+  "name": "thats-flow-agents",
   "private": true,
   "version": "0.1.0",
   "type": "module",
   "bin": {
-    "oficina": "./bin/oficina.mjs"
+    "flow-agents": "./bin/flow-agents.mjs"
   },
   "scripts": {
     "dev": "vite --host 0.0.0.0",
     "build": "vite build",
     "preview": "vite preview --host 0.0.0.0",
     "dev:local": "vite --host localhost --port 4173 --strictPort",
-    "oficina": "node ./bin/oficina.mjs",
+    "flow-agents": "node ./bin/flow-agents.mjs",
     "test": "node --test"
   },
   "devDependencies": {

@@ -61,7 +61,7 @@ function downloadJsonBackup() {
   const stamp = new Date().toISOString().slice(0, 10)
   const link = document.createElement('a')
   link.href = URL.createObjectURL(new Blob([raw], { type: 'application/json' }))
-  link.download = `oficina-backup-${stamp}.json`
+  link.download = `flow-agents-backup-${stamp}.json`
   link.click()
   setTimeout(() => URL.revokeObjectURL(link.href), 1000)
 }
@@ -328,7 +328,7 @@ function VaultModal({ flows, slug, origin, onRestored, onClose }) {
         ) : configIssue ? (
           <div className="rounded-lg border border-[var(--line)] p-3.5 text-sm" role="alert">
             <strong className="block mb-1">Conexão em nuvem não configurada</strong>
-            <p>{configIssue} A Oficina continua operando 100% localmente.</p>
+            <p>{configIssue} O That&rsquo;s Flow Agents continua operando 100% localmente.</p>
           </div>
         ) : !user ? (
           <div className="grid gap-3">

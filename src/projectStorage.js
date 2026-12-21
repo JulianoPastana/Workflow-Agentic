@@ -32,7 +32,7 @@ export function openProjects(flows,slug){
     request.onerror=()=>reject(request.error)
     request.onblocked=()=>{
       blocked=true
-      reject(Error('Feche as outras abas da Oficina e recarregue para atualizar os projetos.'))
+      reject(Error("Feche as outras abas do That's Flow Agents e recarregue para atualizar os projetos."))
     }
     request.onsuccess=()=>{
       const db=request.result
