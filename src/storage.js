@@ -145,6 +145,7 @@ export function touch(row,previous,now,force=false){
 export function snapshotOf({library,current,others},previous,now=iso(Date.now())){
   const result={version:3,current_workflow_id:current.id,workflows:[],workflow_steps:[],workflow_step_dependencies:[]}
   if(previous?.hm_initialized===true) result.hm_initialized=true
+  if(previous?.agents_centralized===true) result.agents_centralized=true
   const before=new Map()
   const edges=new Map()
   const dependencies=new Map()
@@ -211,6 +212,33 @@ function initializeHM(library,presets){
   }
 }
 
+function initializeCentralizedAgents(library,centralize){
+  const now=iso(Date.now())
+  for(const [name,[description,instructions]] of Object.entries(centralize.skills)){
+    if(library.skills.some(row=>row.name===name)) continue
+    library.skills.push(entity({name,description,instructions},now))
+  }
+  for(const [name,description] of Object.entries(centralize.agents)){
+    if(library.agents.some(row=>row.name===name)) continue
+    library.agents.push(entity({
+      name,description,
+      instructions:'Siga o escopo autorizado e registre evidências, decisões e dúvidas.',
+      skill_ids:[]
+    },now))
+  }
+  for(const [agentName,skillNames] of Object.entries(centralize.links)){
+    const matches=library.agents.filter(row=>row.name===agentName)
+    if(matches.length!==1) continue
+    const agent=matches[0]
+    if(agent.skill_ids?.length) continue
+    const ids=skillNames.flatMap(skillName=>{
+      const found=library.skills.filter(row=>row.name===skillName)
+      return found.length===1?[found[0].id]:[]
+    })
+    if(ids.length) agent.skill_ids=ids
+  }
+}
+
 export function openLibrary(storage,collections,seed,hm){
   let raw=storage.getItem(STORAGE_KEY)
   if(raw===null){
@@ -228,9 +256,11 @@ export function openLibrary(storage,collections,seed,hm){
   let previous=JSON.parse(raw)
   const model=hydrate(structuredClone(previous))
   const needsHM=hm && previous.hm_initialized!==true
+  const needsCentralize=Boolean(hm?.centralize) && previous.agents_centralized!==true
   function save(data){
     const next=snapshotOf(data,previous)
     if(needsHM) next.hm_initialized=true
+    if(needsCentralize) next.agents_centralized=true
     const encoded=JSON.stringify(next)
     check(storage.getItem(STORAGE_KEY)===raw,'Outra aba alterou a biblioteca. Recarregue antes de salvar.')
     storage.setItem(STORAGE_KEY,encoded)
@@ -243,8 +273,9 @@ export function openLibrary(storage,collections,seed,hm){
       for(const step of row.steps??[]) step.updated_at=dates.get(step.id)
     }
   }
-  if(needsHM){
-    initializeHM(model.library,hm)
+  if(needsHM || needsCentralize){
+    if(needsHM) initializeHM(model.library,hm)
+    if(needsCentralize) initializeCentralizedAgents(model.library,hm.centralize)
     save(model)
   }
   return {...model,save}

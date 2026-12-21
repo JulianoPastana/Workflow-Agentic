@@ -67,10 +67,13 @@ export function deliverableChip(step) {
   }
 }
 
-export function deliverableBrief(step) {
+export function deliverableBrief(step,inChat=false) {
   const type = validDeliverableType(step?.deliverable_type) ? step.deliverable_type : ''
   const notes = (step?.deliverable_notes ?? '').trim()
-  const lines = ['Modo e entrega da etapa (inviolável): ' + DELIVERABLE_META[type].rule]
+  const rule = DELIVERABLE_META[type].rule
+  const lines = ['Modo e entrega da etapa (inviolável): ' + (inChat
+    ? rule.replace('no arquivo desta etapa','na conversa').replace('grave a entrega','apresente a entrega')
+    : rule)]
   if (notes) {
     lines.push(
       'Especificação complementar da entrega (não revoga os limites do modo acima):',

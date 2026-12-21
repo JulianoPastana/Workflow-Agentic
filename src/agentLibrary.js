@@ -3,6 +3,9 @@ import { normalize } from './skillNames.js'
 const defaults=new Map([
   ['pesquisador-ux',['Pesquisador UX','UX','mint']],
   ['avaliador-ux',['Avaliador UX','AU','blue']],
+  ['designer-ui',['Designer UI','UI','violet']],
+  ['especialista-acessibilidade',['Especialista em Acessibilidade','EA','mint']],
+  ['design-engineer',['Design Engineer','DE','blue']],
   ['product-designer',['Product Designer','PD','violet']],
   ['redator',['Redator','RE','sand']],
   ['engenheiro-software',['Engenheiro de Software','ES','blue']],

@@ -1,10 +1,11 @@
 import {openLibrary,entity,resourceFields,editorValues,resourceTable,VALID_TONES} from './storage.js'
-import {migrateProjects} from './projectStorage.js'
+import {migrateProjects,projectStore,forgetWorkflowInstallations} from './projectStorage.js'
 import {deliverableChip} from './deliverables.js'
 import {compileWorkflow,workflowSlug} from './workflowCompiler.js'
 import { buttonVariants } from './components/ui/button-variants.js'
 import {hmSkills,hmAgents} from './hmSkills.js'
 import './theme.css'
+import {templates,createTemplate,defaultAgents,defaultSkills,defaultAgentSkills} from './templates.js'
 
 const icons = {
   folder:'<svg viewBox="0 0 24 24"><path d="M3 6q0-2 2-2h5l3 3h6q2 0 2 2v9q0 2-2 2H5q-2 0-2-2Z"/></svg>',
@@ -23,7 +24,7 @@ const seed = {
   description: 'Valida uma proposta de feature com entrevista sintética, análise heurística e relatório final',
   steps: [
     { id: 's1', title: 'Entrevista sintética', agent: 'pesquisador-ux', persona: 'gestora-ocupada', skill: '', role: 'simula', tone: 'blue' },
-    { id: 's2', title: 'Análise heurística', agent: 'avaliador-ux', persona: 'gestora-ocupada', skill: 'analise-heuristica', role: 'contexto', tone: 'purple' },
+    { id: 's2', title: 'Análise heurística', agent: 'avaliador-ux', persona: 'gestora-ocupada', skill: '', role: 'contexto', tone: 'purple' },
     { id: 's3', title: 'Relatório final', agent: 'redator', persona: '', skill: 'sintese-de-pesquisa', role: '', tone: 'green' }
   ]
 }
@@ -61,9 +62,22 @@ collections.Skills.push(['revisao-figma','Revisar um frame antes do handoff','So
 collections.Agentes.push(['product-designer','Revisa fluxos de interface e decisões de interação.','Justifique cada mudança com o objetivo da tarefa e registre dúvidas para desenvolvimento.'])
 collections.Agentes.forEach(item=>item[2]+='. Identifique incertezas e não invente evidências.')
 collections['Personas Sintéticas'].forEach((item,i)=>item[2]+=['. Evita etapas demoradas e fala de forma direta.','. Teme erros e pede exemplos em linguagem simples.','. Evita custos inesperados e faz perguntas detalhadas.'][i])
+const presetConfig={
+  skills:hmSkills,
+  agents:hmAgents,
+  centralize:{
+    skills:{'revisao-acessibilidade':defaultSkills['revisao-acessibilidade']},
+    agents:{
+      'designer-ui':defaultAgents['designer-ui'],
+      'especialista-acessibilidade':defaultAgents['especialista-acessibilidade'],
+      'design-engineer':defaultAgents['design-engineer']
+    },
+    links:defaultAgentSkills
+  }
+}
 let saved
 try {
-  saved=openLibrary(localStorage,collections,seed,{skills:hmSkills,agents:hmAgents})
+  saved=openLibrary(localStorage,collections,seed,presetConfig)
 } catch(error){
   document.querySelector('#app').textContent='Não foi possível abrir a biblioteca. Os dados anteriores foram preservados. Não limpe os dados do site. '+error.message
   throw error
@@ -72,11 +86,12 @@ let library=saved.library
 let state=saved.current
 let others=saved.others
 let activeSection = 'Workflows'
+let editingWorkflow=false
 let selectedId = state.steps[0]?.id
 let zoom = 100
 
 function reloadFromStorage(message){
-  saved=openLibrary(localStorage,collections,seed,{skills:hmSkills,agents:hmAgents})
+  saved=openLibrary(localStorage,collections,seed,presetConfig)
   library=saved.library
   state=saved.current
   others=saved.others
@@ -103,6 +118,7 @@ function esc(value = '') {
 }
 
 let unmountControls
+let refreshCatalog
 let renderGeneration=0
 let clearSearch=()=>{}
 document.addEventListener('keydown',()=>document.documentElement.setAttribute('data-keyboard',''),true)
@@ -118,6 +134,7 @@ function render(focusName) {
   const generation=++renderGeneration
   unmountControls?.()
   unmountControls=undefined
+  refreshCatalog=undefined
   state.steps.forEach((step,i)=>{
     step.after ??= i===state.steps.length-1 ? state.steps.slice(0,i).map(s=>s.id) : []
   })
@@ -142,13 +159,29 @@ function render(focusName) {
       </nav>
 
       <main class="main-area">
-        ${activeSection === 'Workflows' ? renderWorkflow(selected) : activeSection==="Projetos" ? '<div id="projects"></div>' : renderCollection()}
+        ${activeSection === 'Workflows' ? (editingWorkflow ? renderWorkflow(selected) : '<div id="catalog"></div>') : activeSection==="Projetos" ? '<div id="projects"></div>' : renderCollection()}
       </main>
     </div>
     <div class="toast" role="status" aria-live="polite"></div>`
-  if(activeSection==='Workflows') import('./workflowControls.jsx').then(({mountWorkflowControls})=>{
+  if(activeSection==='Workflows' && !editingWorkflow){
+    import('./WorkflowCatalog.jsx').then(({mountCatalog})=>{
+      if(generation!==renderGeneration) return
+      const catalog=mountCatalog(document.querySelector('#catalog'),{
+        flows:[state,...others],prepare:prepareWorkflow,customize:customizeTemplate,
+        create:origin=>edit('flow',undefined,{origin,initial:['','']}),audit:createAuditWorkflow,remove:removeWorkflow,
+        open:flow=>{
+          editingWorkflow=true
+          if(flow===state) render('#step-title')
+          else switchFlow(flow.id)
+        }
+      })
+      unmountControls=catalog.unmount
+      refreshCatalog=catalog.refresh
+    })
+  }
+  if(activeSection==='Workflows' && editingWorkflow) import('./workflowControls.jsx').then(({mountWorkflowControls})=>{
     if(generation!==renderGeneration) return
-    unmountControls=mountWorkflowControls({flows:[state,...others],step:selected,types,list,resource,updateSelected,switchFlow,edit,addStep,
+    unmountControls=mountWorkflowControls({flows:[state,...others],step:selected,steps:state.steps,types,list,resource,updateSelected,updateAfter,switchFlow,edit,addStep,focusTarget:focusName,
       saveFlow:()=>{if(persist()) toast('Workflow salvo neste navegador.')}})
     if(focusName==='#step-title') document.querySelector('#step-title')?.focus()
     else if(focusName && selected?.persona_id===focusName) document.querySelector('#step-persona')?.focus()
@@ -192,22 +225,18 @@ function renderWorkflow(selected) {
           <svg class="connections" id="connections" aria-hidden="true"></svg>
           <div class="node-layer" id="node-layer">${state.steps.map((step, i) => nodeHTML(step, i)).join('')}</div>
           <div class="zoom-controls"><button id="zoom-in" aria-label="Aumentar zoom">+</button><span id="zoom-value">${zoom}%</span><button id="zoom-out" aria-label="Diminuir zoom">−</button><button id="fit" aria-label="Ajustar canvas">⛶</button></div>
-          <div class="canvas-label"><span class="live-dot"></span> Canvas de etapas <span>·</span> ${state.steps.length} etapas</div>
+        <div class="canvas-label"><span class="live-dot"></span> ${state.steps.length} ${state.steps.length===1?'etapa':'etapas'}</div>
         </div>
       </section>
       <aside class="inspector">
         <section class="run-card">
           <span class="eyebrow">Resumo do workflow</span>
           <h2>${state.steps.length}${state.steps.length===1?" etapa":" etapas"}</h2>
-          <div class="command">${state.steps.map((step,i)=>`<span>${String(i+1).padStart(2,"0")}</span> ${esc(step.title)}`).join('<br>')}</div>
-          <button class="button full ${buttonVariants({variant:'secondary',size:'lg'})}" id="export">Baixar skill do Codex ↓</button>
-          <button class="button copy-trigger" id="copy-trigger" type="button">Copiar acionador $${esc(slug())}</button>
-          <p>Instale em Projetos ou salve SKILL.md em .agents/skills/${esc(slug())}/. No projeto, acione com $${esc(slug())} e o briefing.</p>
+          <button class="button full ${buttonVariants({variant:'secondary',size:'lg'})}" id="prepare">Preparar para o Codex</button>
         </section>
         <section class="edit-panel">
           <div class="panel-heading"><div><span class="eyebrow">ETAPA SELECIONADA</span><h3>${selected ? esc(selected.title) : 'Nenhuma etapa'}</h3></div></div>
           ${selected ? `<div id="stage-fields"></div>
-          <fieldset><legend>Receber resultados de</legend>${state.steps.slice(0,state.steps.indexOf(selected)).map((s,i)=>`<label><input type="checkbox" data-after="${s.id}" ${selected.after.includes(s.id)?'checked':''}> ${i+1}. ${esc(s.title)}</label>`).join('')||'Primeira etapa'}<p>Sem seleção, usa apenas o briefing.</p></fieldset>
           <button id="delete-step" class="remove" ${state.steps.length===1?"disabled":""}>Excluir etapa</button>` : '<p class="empty-copy">Adicione uma etapa para começar a montar o fluxo.</p>'}
         </section>
       </aside>
@@ -226,11 +255,18 @@ function nodeHTML(step, i) {
   const tone = step.tone && VALID_TONES.has(step.tone) ? step.tone : 'blue'
   const personaTone = step.tone && VALID_TONES.has(step.tone) ? step.tone : 'purple'
   const delivery = deliverableChip(step)
+  const stepSkill = linkedName(step,'skill')
+  const inheritedSkills = stepSkill ? [] : (resource('agent',step.agent_id)?.skill_ids ?? [])
+    .map(id => resource('skill',id)?.name)
+    .filter(Boolean)
+  const skillBadge = stepSkill || (inheritedSkills.length
+    ? inheritedSkills[0] + (inheritedSkills.length > 1 ? ` +${inheritedSkills.length - 1}` : '')
+    : '')
   return `<article class="node ${selectedId === step.id ? 'chosen' : ''}" data-node="${step.id}" style="--x:${x}px;--y:${y}px;--tone:var(--${tone})">
     <button class="node-content" aria-pressed="${selectedId===step.id}" data-select="${step.id}"><small>ETAPA ${String(i+1).padStart(2,"0")}</small><strong>${esc(step.title)}</strong>
       ${linkedName(step,'agent') ? `<span class="node-chip"><i class="dot ${tone}"></i>${esc(linkedName(step,'agent'))}</span>` : ''}
       ${linkedName(step,'persona') ? `<span class="node-chip"><i class="dot ${personaTone}"></i>${esc(linkedName(step,'persona'))} <em>${step.role==='simula'?'Simulação':'Referência'}</em></span>` : ''}
-      ${linkedName(step,'skill') ? `<span class="skill-chip">${esc(linkedName(step,'skill'))}</span>` : ''}
+      ${skillBadge ? `<span class="skill-chip">${esc(skillBadge)}</span>` : ''}
       ${delivery ? `<span class="deliverable-chip ${delivery.writesCode ? 'code' : ''}">${esc(delivery.label)}</span>` : ''}
     </button><span class="port input"></span><span class="port output"></span>
   </article>`
@@ -289,6 +325,10 @@ function savePersona(original,values,{profile}){
 }
 
 function edit(key,index,{importFile=false,duplicate=false,origin,initial:prefill}={}){
+  if(key==='flow' && index===undefined && !prefill){
+    document.querySelector('[data-section="Workflows"]').click()
+    return
+  }
   const flow = key==='flow'
   const [,label,help,...labels] = flow ? ['', 'Workflow','Cada fluxo pode ser reutilizado com um novo briefing.','Objetivo'] : types[key]
   const original=flow || duplicate ? null : list(key)[index]
@@ -298,6 +338,7 @@ function edit(key,index,{importFile=false,duplicate=false,origin,initial:prefill
     const name=values[0]
     let focusTarget=name
     if(flow){
+      editingWorkflow=true
       if(!old){
         others.push(state)
         state=entity({steps:[entity({title:'Primeira etapa',agent_id:null,skill_id:null,persona_id:null,after:[]})]})
@@ -379,23 +420,26 @@ function switchFlow(id){
   document.querySelector('#switch')?.focus({preventScroll:true})
 }
 
+function updateAfter(after){
+  const step=state.steps.find(s=>s.id===selectedId)
+  if(!step) return
+  step.after=after
+  state.steps.forEach(s=>{delete s.x;delete s.y})
+  persist()
+  render()
+}
+
 function bindEvents() {
-  document.querySelectorAll('[data-after]').forEach(b=>b.onchange=()=>{
-    state.steps.find(s=>s.id===selectedId).after=[...document.querySelectorAll('[data-after]:checked')].map(el=>el.dataset.after)
-    state.steps.forEach(s=>{delete s.x;delete s.y})
-    render()
-    persist()
-  })
   document.querySelectorAll('[data-section]').forEach(button => button.addEventListener('click', () => {
     activeSection = button.dataset.section
+    editingWorkflow=false
     render()
     document.querySelector('.rail-link.active').focus({preventScroll:true})
   }))
   document.querySelectorAll('[data-select]').forEach(button => button.addEventListener('click', () => { selectedId = button.dataset.select; render(); document.querySelector('.chosen button').focus({preventScroll:true}) }))
   document.querySelectorAll('.node').forEach(node => node.addEventListener('pointerdown', startNodeDrag))
   document.querySelector('#delete-step')?.addEventListener('click', deleteStep)
-  document.querySelector('#export')?.addEventListener('click', exportWorkflow)
-  document.querySelector('#copy-trigger')?.addEventListener('click', copyTrigger)
+  document.querySelector('#prepare')?.addEventListener('click',event=>prepareWorkflow(event.currentTarget))
   document.querySelector('#open-vault')?.addEventListener('click', event => {
     const origin = event.currentTarget
     import('./CloudVault.jsx').then(({ openCloudVault }) =>
@@ -428,31 +472,32 @@ function deleteStep() {
   document.querySelector('.chosen button')?.focus({preventScroll:true})
 }
 
-function updateSelected(key, value) {
+function updateSelected(keyOrPatch, value) {
   const step = state.steps.find(item => item.id === selectedId)
   if (!step) return
   const prevChip = deliverableChip(step)
-  step[key] = value
-  if(key.endsWith('_id') && step.unresolved) delete step.unresolved[key.slice(0,-3)]
+  const patch = typeof keyOrPatch === 'object' ? keyOrPatch : { [keyOrPatch]: value }
+  for (const [k, v] of Object.entries(patch)) {
+    step[k] = v
+    if (k.endsWith('_id') && step.unresolved) delete step.unresolved[k.slice(0, -3)]
+  }
   persist()
-  if (key !== "title") {
-    const nextChip = deliverableChip(step)
-    if (key === 'deliverable_notes' && Boolean(prevChip) === Boolean(nextChip)) return
-    const index = state.steps.indexOf(step)
-    const node = document.querySelector('.chosen')
-    if (!node) return
-    const template = document.createElement('template')
-    template.innerHTML = nodeHTML(step,index)
-    node.querySelector('button').innerHTML = template.content.querySelector('button').innerHTML
+  const keys = Object.keys(patch)
+  if (keys.length === 1 && keys[0] === 'title') {
+    document.querySelector(`.node[data-node="${selectedId}"] strong`).textContent = patch.title
     setZoom(zoom)
+    document.querySelector('.panel-heading h3').textContent = patch.title
     return
   }
-  if (key === 'title') {
-    document.querySelector(`.node[data-node="${selectedId}"] strong`).textContent = value
-    setZoom(zoom)
-    document.querySelector('.panel-heading h3').textContent = value
-    document.querySelector('.command').innerHTML = state.steps.map((item, i) => `<span>${String(i + 1).padStart(2,'0')}</span> ${esc(item.title)}`).join('<br>')
-  }
+  const nextChip = deliverableChip(step)
+  if (keys.length === 1 && keys[0] === 'deliverable_notes' && Boolean(prevChip) === Boolean(nextChip)) return
+  const index = state.steps.indexOf(step)
+  const node = document.querySelector('.chosen')
+  if (!node) return
+  const template = document.createElement('template')
+  template.innerHTML = nodeHTML(step, index)
+  node.querySelector('button').innerHTML = template.content.querySelector('button').innerHTML
+  setZoom(zoom)
 }
 
 function setZoom(value) {
@@ -534,32 +579,134 @@ function slug(flow=state){
   return workflowSlug(flow)
 }
 
-async function copyTrigger() {
-  if (!state.steps.length) return toast('Adicione ao menos uma etapa ao workflow.')
-  const missing = state.steps.findIndex(s => !validStep(s))
-  if (missing >= 0) {
-    selectedId = state.steps[missing].id
-    render()
-    return toast('Revise o nome, o agente e os vínculos da etapa ' + (missing + 1) + '.')
+function createAuditWorkflow(){
+  const flows=[state,...others]
+  const base='Revisar código e segurança'
+  let name=base
+  for(let n=2;flows.some(flow=>slug(flow)===slug({name}));n++) name=base+' '+n
+  const definitions=[
+    ['Revisar qualidade do código','engenheiro-software',null,'Avalie arquitetura, legibilidade e manutenção dentro do escopo informado. Registre achados, evidências e recomendações.'],
+    ['Revisar controles de segurança','auditor-seguranca',null,'Faça uma revisão defensiva dos controles aplicáveis por leitura do código e da configuração. Registre evidências, impacto e correções.'],
+    ['Consolidar relatório','redator','sintese-de-pesquisa','Reúna os achados das duas etapas. Priorize as correções e indique o que não foi verificado.']
+  ]
+  const steps=[]
+  for(const [title,agent,skill,notes] of definitions){
+    steps.push(entity({
+      title,agent_id:library.agents.find(row=>row.name===agent)?.id??null,
+      skill_id:library.skills.find(row=>row.name===skill)?.id??null,
+      persona_id:null,role:'',tone:'blue',
+      after:steps.length===2?steps.map(step=>step.id):[],
+      deliverable_type:steps.length===2?'':'auditoria-codigo',deliverable_notes:notes
+    }))
   }
-  const cmd = '$' + slug() + ' '
-  try {
-    await navigator.clipboard.writeText(cmd)
-    toast('Acionador $' + slug() + ' copiado. Cole no projeto com seu briefing.', true)
-  } catch {
-    toast('No projeto, acione com $' + slug() + ' seguido do briefing.')
+  const next=entity({name,description:'Revisar o repositório e entregar um relatório em Markdown com achados de código e segurança.',steps})
+  try { saved.save({library,current:next,others:flows}) }
+  catch(error){toast(error.message);return}
+  others=flows
+  state=next
+  editingWorkflow=true
+  selectedId=steps[0].id
+  zoom=100
+  render('#step-title')
+}
+
+function templateDraft(template,reuse){
+  const resources=structuredClone(library)
+  const flow=createTemplate(template,resources)
+  const flows=[state,...others]
+  for(let number=2;;number++){
+    const existing=flows.find(item=>slug(item)===slug(flow))
+    if(!existing) return {flow,resources}
+    if(reuse && existing.steps.every(validStep) && compile(existing)===compileWorkflow(flow,resources)){
+      return {flow:existing,resources:library}
+    }
+    flow.name=template.name+' '+number
   }
 }
 
-function exportWorkflow() {
-  if (!state.steps.length) return toast('Adicione ao menos uma etapa ao workflow.')
-  const missing=state.steps.findIndex(s=>!validStep(s))
-  if(missing>=0){
-    selectedId=state.steps[missing].id
-    render()
-    return toast('Revise o nome, o agente e os vínculos da etapa '+(missing+1)+'.')
+function customizeTemplate(template){
+  const {flow,resources}=templateDraft(template,false)
+  const previous=[state,...others]
+  try { saved.save({library:resources,current:flow,others:previous}) }
+  catch(error){toast(error.message);return}
+  library=resources
+  others=previous
+  state=flow
+  selectedId=flow.steps[0].id
+  zoom=100
+  editingWorkflow=true
+  render('#step-title')
+  toast('Cópia salva em Meus workflows.')
+}
+
+async function removeWorkflow(flow){
+  if(!confirm('Excluir "'+flow.name+'" dos workflows salvos? Arquivos já instalados nas pastas de projeto continuarão lá.')) return
+  const previous=[state,...others]
+  let next=[...previous].filter(item=>item.id!==flow.id)
+  if(!next.length){
+    next=[entity({name:'Meu workflow',description:'',steps:[entity({
+      title:'Primeira etapa',agent_id:null,skill_id:null,persona_id:null,role:'',after:[]
+    })]})]
   }
-  const body = compile(state)
+  try {
+    saved.save({library,current:next[0],others:next.slice(1)})
+    state=next[0]
+    others=next.slice(1)
+    selectedId=state.steps[0]?.id
+    refreshCatalog?.([state,...others])
+    await forgetWorkflowInstallations(previous,slug,flow.id)
+    toast('Workflow removido. Os arquivos instalados permanecem nas pastas.')
+  } catch(error){toast(error.message)}
+}
+
+async function prepareWorkflow(origin,model=null,selected=state,initialContext={}){
+  origin.disabled=true
+  try{
+    const {flow,resources}=model?templateDraft(model,true):{flow:selected,resources:library}
+    const template=model??templates.find(item=>item.id===flow.template_id)
+    const flows=[state,...others]
+    const [{openWorkflowReview},{installWorkflow,linkProject},projects]=await Promise.all([
+      import('./WorkflowReview.jsx'),import('./projects.js'),projectStore(flows,slug,'getAll').catch(()=>[])
+    ])
+    if(!origin.isConnected) return
+    const issues=flow.steps.flatMap((step,i)=>model||validStep(step)?[]:[
+      'Etapa '+(i+1)+' · '+(step.title||'Sem nome')+' — confira a tarefa, o agente e os vínculos.'
+    ])
+    if(!flow.steps.length) issues.push('Adicione ao menos uma etapa.')
+    const command='$'+slug(flow)+' '
+    const linked=projects.filter(project=>project.handle)
+    const compiled=issues.length?'':compileWorkflow(flow,resources)
+    origin.disabled=false
+    openWorkflowReview({
+      origin,flow,issues,command,projectOptions:linked.map(project=>[project.id,project.name]),
+      template,compiled:issues.length?'':compileWorkflow(flow,resources,{inChat:true}),initialContext,
+      agents:Object.fromEntries(resources.agents.map(agent=>[agent.id,agent])),
+      skillNames:Object.fromEntries(resources.skills.map(skill=>[skill.id,skill.name])),
+      onLink:()=>linkProject(flows,slug),
+      onContinue:(id,context)=>prepareWorkflow(origin,templates.find(item=>item.id===id),state,context),
+      onDownload:()=>downloadWorkflow(compiled),
+      onInstall:async id=>{
+        const projects=await projectStore(flows,slug,'getAll')
+        const project=projects.find(item=>item.id===id)
+        if(!project?.handle) throw Error('Vincule a pasta novamente.')
+        if(!flows.includes(flow)){
+          saved.save({library:resources,current:state,others:[flow,...others]})
+          library=resources
+          others.unshift(flow)
+          flows.push(flow)
+          refreshCatalog?.([state,...others])
+        }
+        return installWorkflow(project,flow,{flows,slug,compile})
+      }
+    })
+  }catch(error){
+    toast(error.message)
+  }finally{
+    origin.disabled=false
+  }
+}
+
+function downloadWorkflow(body){
   const link=document.createElement('a')
   link.href=URL.createObjectURL(new Blob([body],{type:'text/markdown'}))
   link.download='SKILL.md'

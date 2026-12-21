@@ -406,10 +406,125 @@ select {
   font-size: 13px
 }
 
-.stage-persona { margin: 4px 0; font-size: 14px }
+.stage-persona { margin: 4px 0; font-size: 14px; white-space: normal }
 .stage-persona dt { font-weight: 600; margin-top: 8px }
-.stage-persona dd { white-space: pre-wrap; color: var(--muted-foreground) }
+.stage-persona dd { margin: 2px 0 0; white-space: pre-wrap; color: var(--muted-foreground) }
 .stage-persona summary { min-height: 44px; align-content: center }
+
+.stage-summary {
+  display: grid;
+  gap: 8px;
+  margin: 12px 0 0;
+  padding: 12px 13px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: #f6f8f7;
+  font-size: 13px;
+  line-height: 1.4
+}
+
+.stage-summary div {
+  display: grid;
+  grid-template-columns: 74px minmax(0, 1fr);
+  gap: 8px;
+  align-items: baseline
+}
+
+.stage-summary dt {
+  font-weight: 600;
+  color: #59635d
+}
+
+.stage-summary dd {
+  margin: 0;
+  color: #161918;
+  font-weight: 450
+}
+
+.stage-summary-notes {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  color: #59635d !important
+}
+
+.stage-customize {
+  margin: 14px 0 4px;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  white-space: normal
+}
+
+.stage-customize > summary {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 44px;
+  padding: 10px 0;
+  font-weight: 550;
+  color: #161918;
+  user-select: none
+}
+
+.stage-customize > summary::-webkit-details-marker {
+  display: none
+}
+
+.stage-customize > summary svg {
+  width: 17px;
+  height: 17px;
+  flex: none;
+  color: #59635d;
+  transition: transform 160ms var(--ease)
+}
+
+.stage-customize[open] > summary svg {
+  transform: rotate(180deg)
+}
+
+@media(prefers-reduced-motion:reduce) {
+  .stage-customize > summary svg {
+    transition: none
+  }
+}
+
+.stage-customize-body {
+  display: grid;
+  gap: 4px;
+  padding-bottom: 14px
+}
+
+.stage-customize-body > div:first-child .field-label {
+  margin-top: 4px
+}
+
+.stage-dependencies {
+  padding: 10px 12px;
+  margin: 10px 0 0
+}
+
+.stage-dependencies legend {
+  padding: 0 4px;
+  font-size: 13px;
+  font-weight: 550
+}
+
+.stage-dependencies label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 0;
+  min-height: 32px;
+  cursor: pointer
+}
+
+.stage-dependencies p {
+  font-size: 13px;
+  margin-top: 6px
+}
 
 .toast {
   position: fixed;

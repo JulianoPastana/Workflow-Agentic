@@ -6,6 +6,35 @@ Se já usa outra porta, mantenha o endereço original para acessar os dados salv
 
 Se o Vite indicar outra instância em execução, abra o endereço informado. Para reiniciar após mudanças na configuração, encerre os servidores antigos da Oficina com Ctrl+C nos respectivos terminais antes de iniciar novamente. Não limpe os dados do site.
 
+## Começar com um modelo
+
+Abra **Workflows** e escolha a entrega. Use o modelo diretamente ou personalize uma cópia no canvas. Os mesmos modelos servem para diferentes projetos. Em **Meus workflows**, retome, edite ou exclua os fluxos salvos. A exclusão remove os registros de instalação da Oficina, preserva arquivos já instalados nas pastas dos projetos e pede confirmação.
+
+| Modelo | O que levar ao Codex | Resultado esperado |
+| --- | --- | --- |
+| Estruturar um produto | Ideia, notas ou documento | O Product Designer pergunta sobre lacunas e organiza o briefing. As personas ajudam a levantar hipóteses. |
+| Montar orçamento | Pedido do cliente, prazo e valores disponíveis | Escopo, esforço, premissas e estimativa. Se faltarem valores, complete os dados antes de fechar o preço. |
+| Validar layout | Frame ou capturas e a tarefa do usuário | Relatório priorizado com avaliação heurística, revisão visual e acessibilidade. Uma captura deixa pendentes verificações como a navegação por teclado. |
+| Criar layout no Figma | Briefing e referências | Telas e estados para revisão. |
+| Ajustar no Figma | Frame de destino e mudanças aprovadas | Ajustes delimitados e registro das decisões. |
+| Implementar a partir do Figma | Design, escopo e pasta de destino | Implementação com critérios de aceite, QA e correções. Para iniciar uma base nova, indique projeto novo e disponibilize `hm-init` ao Codex. |
+| Implementar a partir de um briefing | Pedido em texto e pasta de destino. Documentos e nomes de skills são opcionais. | O Product Designer define critérios de aceite. Engenharia usa `hm-engineer` e as skills disponíveis no projeto. QA verifica os critérios com `hm-qa`, encaminha falhas para correção e revisa o resultado. |
+
+Para passar de **Estruturar um produto** para código, abra **Continuar em outro modelo → Implementar pelo briefing**. Cole no formulário o briefing final produzido no Codex. O pedido pode ser inteiramente textual. Se a pasta for de um projeto novo, marque **Projeto novo** e disponibilize `hm-init` ao Codex.
+
+Na primeira instalação de um modelo, a Oficina salva o workflow e os recursos necessários na biblioteca para manter o vínculo com o projeto. Instalações com conteúdo idêntico reutilizam a versão salva. Personalizar cria uma cópia editável. Preparar ou copiar instruções por si só não cria um workflow salvo.
+
+### Preparar o trabalho
+
+1. Informe o briefing e as referências. Por exemplo, em **Validar layout**, descreva “Quero saber se uma pessoa consegue finalizar a compra pelo celular” e cole o link do frame. Anexe capturas e documentos diretamente na conversa do Codex.
+2. Confira as etapas e quais alterações o fluxo prevê. Para instalar, selecione um projeto ou vincule sua pasta ali mesmo. Confira o destino sugerido antes de usar **Instalar e copiar comando**. Em trabalhos sem auditoria ou edição de código, escolha **Sem instalação** e use **Copiar instruções** para receber os registros na conversa do Codex. Se ainda não houver pastas vinculadas, essa opção já aparece por padrão.
+3. Cole o conteúdo no Codex aberto na pasta de trabalho. Em **Comando e instalação manual**, você pode baixar a skill ou copiar o comando novamente. O formulário mantém o briefing até ser fechado.
+4. Responda às perguntas e aprove as mudanças na conversa do Codex. Alterar frames exige acesso de edição no Figma. O executor precisa de permissão de gravação para registrar as entregas locais em `resultados/<slug>/`, inclusive ao receber instruções por cópia.
+
+Ao continuar em outro modelo, a Oficina mantém o briefing e as referências em seus respectivos campos. Cole também a entrega produzida pelo Codex. Por exemplo, ao passar de **Validar layout** para **Ajustar no Figma**, acrescente os itens aprovados e o frame de destino. A Oficina prepara as instruções. Acompanhe o progresso e consulte os resultados no ambiente de execução.
+
+Abra **Etapas e entregas** para conferir o agente, a entrega, a skill prioritária (quando definida) e as skills vinculadas ao agente em cada etapa. **Instruções da etapa** mostra os detalhes e as dependências. Nos agentes padrão, `pesquisador-ux` já traz `roteiro-de-entrevista` e `sintese-de-pesquisa`, `avaliador-ux` traz `analise-heuristica`, `designer-ui` traz `revisao-figma`, `especialista-acessibilidade` traz `revisao-acessibilidade`, `engenheiro-software` traz `hm-engineer` e `qa-produto` traz `hm-qa`. Se a etapa prioriza uma skill vinculada ao agente, a Oficina inclui suas instruções uma única vez naquela etapa. Marcar **Projeto novo** acrescenta o pedido de usar `hm-init` ao comando desta execução.
+
 ## PRD e roadmap (MVP pessoal)
 
 A Oficina é um estúdio pessoal para organizar **Skills**, **Agentes**, **Personas Sintéticas** e montar **Workflows** em canvas para cada projeto, preparando a base para fluxos assistidos por IA. Consulte o [PRD geral da Oficina](docs/PRD-oficina-workflow-studio.prd) para o escopo completo e decisões de produto.
@@ -42,7 +71,11 @@ Na biblioteca, clique no título ou no card para ler a skill. Use o menu de trê
 
 ## Workflows, entregáveis e revisão de design
 
-Em cada etapa selecionada no Canvas de Workflows, além de escolher **Agente**, **Skill**, **Persona** e dependências de etapas anteriores, você pode definir opcionalmente **Entrega e modo de ação** e **Especificação da entrega**:
+No canvas, descreva a **Tarefa** e escolha o **Agente**. Ao selecionar o agente, a etapa herda suas skills recorrentes e sugere automaticamente a **Entrega** compatível com o papel (`Construir ou alterar código` para `engenheiro-software`, `Validar código` para `qa-produto`, `auditor-seguranca` e `engenheiro-deploy`, `Tela ou frame no Figma` para `design-engineer` e `Relatório ou avaliação` nos demais), sem sobrescrever entregas já personalizadas. Confira o resultado imediatamente no **Resumo da etapa**. Os sete modelos já trazem as tarefas e os responsáveis definidos.
+
+Abra **Personalizar etapa** para mudar a entrega, escrever instruções, priorizar uma skill, escolher uma persona ou definir quais resultados anteriores entram na tarefa. Ao reabrir um workflow salvo, confira as escolhas que já estavam nele. Uma skill prioritária continua valendo para aquela etapa mesmo quando você muda as skills de apoio do agente.
+
+Confira o que cada entrega permite antes de preparar o workflow para o Codex.
 
 - **Relatório ou avaliação (.md)** *(padrão)*: grava a análise na pasta de resultados sem alterar código do projeto.
 - **Briefing ou orçamento (.md)**: estrutura escopo, premissas, entregáveis, riscos ou estimativa.
@@ -53,9 +86,9 @@ Em cada etapa selecionada no Canvas de Workflows, além de escolher **Agente**, 
 Exemplo rápido de uso:
 
 1. Em Workflows, crie um fluxo chamado `revisao-checkout` e informe o objetivo.
-2. Nomeie a primeira etapa *Revisar interface*. Escolha `product-designer`, `revisao-figma` e o modo **Tela ou frame no Figma** (ou **Relatório ou avaliação**), descrevendo o que espera receber.
-3. Adicione uma etapa seguinte (por exemplo, síntese com `redator`, validação com `auditor-seguranca` ou ajuste real com `engenheiro-software` no modo **Construir ou alterar código**). Em *Receber resultados de*, marque as etapas anteriores que servem de entrada.
-4. Instale o workflow pela aba **Projetos** (ou baixe `SKILL.md` para `.agents/skills/revisao-checkout/SKILL.md`) e clique em **Copiar acionador `$revisao-checkout`** no resumo do workflow.
+2. Nomeie a primeira etapa *Revisar interface*. Escolha `avaliador-ux` e confira se a análise heurística aparece no resumo. Para receber recomendações em texto, use **Relatório ou avaliação**.
+3. Adicione *Priorizar melhorias* com `product-designer`. Em **Personalizar etapa**, confira se a segunda etapa recebe o resultado da primeira.
+4. Prepare o fluxo para o Codex, informe o briefing e instale na pasta desejada. Outra opção é salvar o arquivo baixado em `.agents/skills/revisao-checkout/SKILL.md`.
 5. No Codex ou agente de código aberto na pasta do projeto, cole `$revisao-checkout` seguido do seu briefing. Com o MCP do Figma autorizado, o agente pode consultar ou editar o frame; sem acesso, anexe link ou captura.
 6. Confira os registros de cada etapa em `resultados/revisao-checkout/` (ou subpastas `execucao-01/`, `execucao-02/` em execuções seguintes). A Oficina prepara e instala as instruções; a execução ocorre no ambiente de IA do projeto.
 
@@ -74,12 +107,14 @@ No workflow, escolha **Usar como referência** para orientar a análise ou **Sim
 Use Chrome ou Edge em http://localhost:4173. A Oficina usa o seletor de pastas do navegador e guarda os vínculos no IndexedDB desta origem. O navegador pode pedir acesso novamente.
 
 1. Em Projetos, use **Importar arquivos** para escolher um ou mais `SKILL.md`. Em navegadores compatíveis, **Importar pasta de skills** procura na pasta escolhida e até três níveis abaixo dela. Você pode selecionar uma skill ou uma biblioteca como `%USERPROFILE%\.agents\skills` ou `%USERPROFILE%\.codex\skills`. Marque as skills desejadas e confirme. A Oficina ignora nomes repetidos e arquivos acima de 1 MB. A importação copia nome, descrição e instruções. Revise referências a scripts, imagens ou outros arquivos auxiliares antes de usar.
-2. Em Workflows, associe as skills às etapas e escolha os agentes.
+2. Em **Agentes**, vincule as skills recorrentes aos responsáveis. Em **Workflows**, escolha os agentes de cada etapa.
 3. Em Projetos → Vincular pasta, escolha a raiz do projeto de destino. Selecione o projeto e marque os workflows. A instalação cria .agents/skills/<nome>/SKILL.md. Revise o conteúdo antes de incluir o arquivo no Git, especialmente se houver dados de pesquisa.
 4. No Codex aberto nessa pasta, invoque $nome-do-workflow seguido do briefing. Para atualizar, instale novamente. A Oficina registra a última instalação e preserva arquivos divergentes editados fora dela. Desvincular ou renomear não apaga instalações anteriores.
 
 ## Agentes e skills
 
-Em Agentes → Criar agente, escolha Manual, Texto livre ou Importar arquivo (.md de até 1 MB). Texto livre reaproveita a descrição na revisão, sem chamar IA. A seleção de skills é opcional. No workflow, a skill escolhida na etapa tem prioridade e as demais skills do agente complementam as instruções.
+Em Agentes → Criar agente, escolha Manual, Texto livre ou Importar arquivo (.md de até 1 MB). Texto livre reaproveita a descrição na revisão, sem chamar IA. A seleção de skills é opcional.
+
+Vincule ao agente os métodos que ele costuma usar em vários trabalhos. As etapas que usam esse agente recebem as skills vinculadas quando a Oficina gera as instruções. Se uma tarefa pede um método específico, priorize a skill em **Personalizar etapa**. As demais skills do agente ficam disponíveis como apoio. Para aplicar alterações a uma instalação existente, prepare e instale o workflow novamente.
 
 O AGENT.md exportado inclui no cabeçalho YAML a cor (`avatar_color`) e os nomes técnicos das skills, por exemplo `skills: [revisao-figma]`. Ao importar, a Oficina procura nomes exatos na biblioteca e avisa quais ficaram sem vínculo. Para levar as instruções para outra biblioteca, importe primeiro as skills e depois o agente.

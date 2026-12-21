@@ -60,6 +60,31 @@ export async function projectStore(flows,slug,method,value){
   })
 }
 
+export async function forgetWorkflowInstallations(flows,slug,workflowId){
+  const db=await openProjects(flows,slug)
+  return new Promise((resolve,reject)=>{
+    const tx=db.transaction('projects','readwrite')
+    const store=tx.objectStore('projects')
+    const request=store.getAll()
+    request.onsuccess=()=>{
+      for(const project of request.result){
+        let changed=false
+        for(const [path,link] of Object.entries(project.workflow_links??{})){
+          if(link.workflow_id!==workflowId) continue
+          delete project.workflow_links[path]
+          delete project.installed?.[path]
+          changed=true
+        }
+        if(changed) store.put(project)
+      }
+    }
+    tx.oncomplete=()=>resolve()
+    tx.onabort=()=>reject(tx.error)
+    tx.onerror=()=>reject(tx.error)
+    db.close()
+  })
+}
+
 export function recordInstallation(project,flow,path,digest){
   const now=new Date().toISOString()
   const previous=project.workflow_links[path]
