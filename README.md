@@ -62,7 +62,7 @@ Comandos disponíveis dentro da pasta do projeto onde você vai trabalhar:
 - `flow-agents` (ou `flow-agents list`): lista os workflows e skills instalados em `.agents/skills/` e `.codex/skills/` daquela pasta.
 - `flow-agents run <slug> "Seu briefing"` (ou atalho `flow-agents <slug> "Seu briefing"`): valida o workflow, monta `$<slug> Seu briefing` e copia direto para a área de transferência do Windows em UTF-16LE (preservando acentuação), pronto para colar no Codex ou agente de código.
 - `flow-agents login` / `flow-agents logout`: autentica o CLI no seu Cofre Supabase (com senha oculta ou código OTP; sessão salva localmente em `~/.flow-agents/session.json`, com leitura compatível de `~/.oficina/session.json`, fora de qualquer repositório Git).
-- `flow-agents pull` e `flow-agents pull <slug> [--force]`: lista seus workflows completos salvos no Supabase e instala `.agents/skills/<slug>/SKILL.md` diretamente na pasta atual sem abrir o navegador (validando etapas, bloqueando symlinks externos e preservando edições locais, salvo com `--force`).
+- `flow-agents pull` e `flow-agents pull <slug|atalho> [--local] [--force]`: lista tanto os workflows salvos no seu Cofre Supabase quanto os **7 modelos padrão** (`produto`, `orcamento`, `validar`, `criar`, `ajustar`, `codigo`, `codigo-briefing`) e instala `.agents/skills/<slug>/SKILL.md` diretamente na pasta atual sem abrir o navegador. Conectado ao Cofre, os modelos padrão herdam automaticamente os Agentes e Skills personalizados da sua nuvem (e priorizam sua versão salva caso exista com o mesmo destino); com `--local`, funciona 100% offline usando os agentes e skills padrão embutidos.
 
 ## Componentes e biblioteca de Skills
 

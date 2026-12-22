@@ -9,7 +9,7 @@ import readline from 'node:readline/promises'
 import { createClient } from '@supabase/supabase-js'
 import { metadata } from '../src/readMarkdown.js'
 import { openLibrary, STORAGE_KEY } from '../src/storage.js'
-import { compileWorkflow, workflowSlug } from '../src/workflowCompiler.js'
+import { canonicalModelSlug, listPullableItems, resolvePullTarget } from '../src/pullCatalog.js'
 import {
   fetchCloudTables,
   snapshotFromCloud,
@@ -94,7 +94,9 @@ async function getAuthenticatedClient() {
   })
   const saved = await loadSavedSession()
   if (!saved?.access_token || !saved?.refresh_token) {
-    throw Error('Nenhuma sessão ativa no CLI. Execute "flow-agents login" primeiro.')
+    throw Error(
+      'Nenhuma sessão ativa no CLI. Execute "flow-agents login" para conectar ao seu Cofre Supabase ou adicione "--local" para usar os 7 modelos padrão offline.'
+    )
   }
   const { data, error } = await client.auth.setSession({
     access_token: saved.access_token,
@@ -156,12 +158,12 @@ async function cmdList(cwd) {
   const skills = await findLocalSkills(cwd)
   if (!skills.length) {
     console.log('Nenhum workflow/skill encontrado em .agents/skills ou .codex/skills nesta pasta.')
-    console.log('Dica: use "flow-agents pull" para baixar do seu Cofre Supabase ou instale pela aba Projetos do That\'s Flow Agents.')
+    console.log('Dica: use "flow-agents pull" (ou "flow-agents pull --local") para listar e instalar um modelo ou workflow.')
     return
   }
   console.log(`Skills e workflows disponíveis em ${path.basename(cwd)}:\n`)
   for (const item of skills) {
-    console.log(`  $${item.slug.padEnd(26)} ${item.description}`)
+    console.log(`  $${item.slug.padEnd(36)} ${item.description}`)
   }
   console.log('\nPara preparar e copiar o acionador com briefing:')
   console.log(`  flow-agents run ${skills[0].slug} "Descreva aqui o objetivo da tarefa"`)
@@ -170,14 +172,15 @@ async function cmdList(cwd) {
 async function cmdRun(cwd, args) {
   const [slug, ...rest] = args
   if (!slug) {
-    throw Error('Informe o slug do workflow. Exemplo: flow-agents run revisao-portfolio "Revise a home mobile"')
+    throw Error('Informe o slug do workflow. Exemplo: flow-agents run validar-layout "Revise a home mobile"')
   }
   assertValidSlug(slug)
   const skills = await findLocalSkills(cwd)
-  const match = skills.find(item => item.slug === slug)
+  const resolvedSlug = canonicalModelSlug(slug)
+  const match = skills.find(item => item.slug === slug) ?? skills.find(item => item.slug === resolvedSlug)
   if (!match) {
     throw Error(
-      `Workflow "$${slug}" não está instalado nesta pasta. Use "flow-agents pull ${slug}" ou instale pela aba Projetos.`
+      `Workflow "$${resolvedSlug}" não está instalado nesta pasta. Use "flow-agents pull ${slug}" para instalá-lo primeiro.`
     )
   }
 
@@ -185,13 +188,13 @@ async function cmdRun(cwd, args) {
   if (!briefing && process.stdin.isTTY) {
     const rl = readline.createInterface({ input: process.stdin, output: process.stdout })
     try {
-      briefing = (await rl.question(`Briefing para $${slug} (opcional, Enter para pular): `)).trim()
+      briefing = (await rl.question(`Briefing para $${match.slug} (opcional, Enter para pular): `)).trim()
     } finally {
       rl.close()
     }
   }
 
-  const prompt = briefing ? `$${slug} ${briefing}` : `$${slug} `
+  const prompt = briefing ? `$${match.slug} ${briefing}` : `$${match.slug} `
   const copied = copyToClipboard(prompt)
   console.log(`\nWorkflow localizado: ${match.relPath}`)
   console.log(`Acionador pronto:\n\n  ${prompt}\n`)
@@ -259,47 +262,84 @@ async function cmdLogout() {
   console.log('Sessão local do CLI removida.')
 }
 
-async function cmdPull(cwd, args) {
-  const force = args.includes('--force')
-  const slugArg = args.find(arg => !arg.startsWith('--'))
-  if (slugArg) assertValidSlug(slugArg)
-
+async function loadCloudModel() {
   const { client, userId } = await getAuthenticatedClient()
   const remote = await fetchCloudTables(client, userId)
+  if (!remote?.workflows?.length) {
+    return {
+      flows: [],
+      library: {
+        skills: remote?.skills ?? [],
+        agents: (remote?.agents ?? []).map(agent => ({
+          ...agent,
+          skill_ids: (remote?.agent_skills ?? [])
+            .filter(link => link.agent_id === agent.id)
+            .map(link => link.skill_id)
+        })),
+        personas: remote?.personas ?? []
+      }
+    }
+  }
   const snapshot = snapshotFromCloud(remote)
-
   const mem = new Map([[STORAGE_KEY, JSON.stringify(snapshot)]])
   const model = openLibrary(
     { getItem: k => mem.get(k) ?? null, setItem: (k, v) => mem.set(k, v) },
     { Skills: [], Agentes: [], 'Personas Sintéticas': [] },
     { name: 'seed', description: '', steps: [] }
   )
-  const flows = [model.current, ...model.others]
+  return {
+    flows: [model.current, ...model.others],
+    library: model.library
+  }
+}
+
+function printCatalog({ saved, models }, localOnly) {
+  if (!localOnly) {
+    console.log('Meus workflows salvos no Cofre Supabase:\n')
+    if (saved.length) {
+      for (const item of saved) {
+        console.log(`  ${item.slug.padEnd(36)} ${item.description}`)
+      }
+    } else {
+      console.log('  (nenhum workflow salvo ainda)')
+    }
+    console.log('')
+  }
+
+  console.log(
+    localOnly
+      ? 'Modelos padrão do That\'s Flow Agents (modo offline --local):\n'
+      : 'Modelos padrão do That\'s Flow Agents (usam seus agentes e skills do Cofre):\n'
+  )
+  for (const model of models) {
+    const alias = model.id !== model.slug ? ` [atalho: ${model.id}]` : ''
+    const note = !localOnly && model.customizedInVault ? ' (usa sua versão salva no Cofre)' : ''
+    console.log(`  ${model.slug.padEnd(36)} ${model.description}${alias}${note}`)
+  }
+  const flag = localOnly ? ' --local' : ''
+  console.log('\nPara instalar um workflow ou modelo nesta pasta:')
+  console.log(`  flow-agents pull codigo-briefing${flag}`)
+  console.log(`  flow-agents pull validar-layout${flag}`)
+}
+
+async function cmdPull(cwd, args) {
+  const force = args.includes('--force')
+  const localOnly = args.includes('--local')
+  const slugArg = args.find(arg => !arg.startsWith('--'))
+  if (slugArg) assertValidSlug(slugArg)
+
+  const { flows, library } = localOnly
+    ? { flows: [], library: { agents: [], skills: [], personas: [] } }
+    : await loadCloudModel()
 
   if (!slugArg) {
-    console.log('Workflows disponíveis no seu Cofre Supabase:\n')
-    for (const flow of flows) {
-      console.log(`  ${workflowSlug(flow).padEnd(26)} ${flow.description || flow.name}`)
-    }
-    console.log('\nPara instalar um workflow nesta pasta:')
-    console.log(`  flow-agents pull ${workflowSlug(flows[0])}`)
+    printCatalog(listPullableItems(flows), localOnly)
     return
   }
 
-  const matchingFlows = flows.filter(flow => workflowSlug(flow) === slugArg)
-  if (!matchingFlows.length) {
-    throw Error(`Workflow "${slugArg}" não encontrado no cofre. Use "flow-agents pull" para listar os disponíveis.`)
-  }
-  if (matchingFlows.length > 1) {
-    throw Error(`Há mais de um workflow no cofre com o destino "${slugArg}". Renomeie um deles no That's Flow Agents antes de instalar.`)
-  }
-  const targetFlow = matchingFlows[0]
-  if (!targetFlow.steps.length || targetFlow.steps.some(step => !step.title?.trim() || !step.agent_id)) {
-    throw Error(`O workflow "${targetFlow.name}" ainda está em rascunho (etapa sem título ou sem agente). Complete-o no That's Flow Agents antes de instalar.`)
-  }
-
-  const compiled = compileWorkflow(targetFlow, model.library)
-  const targetDir = path.join(cwd, '.agents', 'skills', slugArg)
+  const resolved = resolvePullTarget(slugArg, { flows, library, localOnly })
+  assertValidSlug(resolved.slug)
+  const targetDir = path.join(cwd, '.agents', 'skills', resolved.slug)
   const targetFile = path.join(targetDir, 'SKILL.md')
 
   let existing = null
@@ -309,9 +349,10 @@ async function cmdPull(cwd, args) {
     // File doesn't exist yet
   }
 
-  if (existing !== null && existing !== compiled && !force) {
+  if (existing !== null && existing !== resolved.compiled && !force) {
+    const flag = localOnly ? ' --local' : ''
     throw Error(
-      `O arquivo .agents/skills/${slugArg}/SKILL.md já existe com conteúdo diferente. Revise ou use "flow-agents pull ${slugArg} --force" para atualizar.`
+      `O arquivo .agents/skills/${resolved.slug}/SKILL.md já existe com conteúdo diferente. Revise ou use "flow-agents pull ${slugArg}${flag} --force" para atualizar.`
     )
   }
 
@@ -325,25 +366,35 @@ async function cmdPull(cwd, args) {
   if (st?.isSymbolicLink()) {
     throw Error('Recusando sobrescrever symlink em ' + targetFile)
   }
-  await fs.writeFile(targetFile, compiled, 'utf8')
+  await fs.writeFile(targetFile, resolved.compiled, 'utf8')
+
+  const originLabel =
+    resolved.source === 'vault'
+      ? 'do seu Cofre Supabase'
+      : resolved.source === 'template'
+        ? 'modelo padrão + agentes/skills do seu Cofre'
+        : 'modelo padrão local'
+
   console.log(
-    existing === compiled
-      ? `✔ $${slugArg} já estava atualizado em .agents/skills/${slugArg}/SKILL.md`
-      : `✔ $${slugArg} instalado em .agents/skills/${slugArg}/SKILL.md`
+    existing === resolved.compiled
+      ? `✔ $${resolved.slug} já estava atualizado em .agents/skills/${resolved.slug}/SKILL.md (${originLabel})`
+      : `✔ $${resolved.slug} instalado em .agents/skills/${resolved.slug}/SKILL.md (${originLabel})`
   )
-  console.log(`Acione com: flow-agents run ${slugArg} "Seu briefing"`)
+  console.log(`Acione com: flow-agents run ${resolved.slug} "Seu briefing"`)
 }
 
 function printHelp() {
   console.log(`That's Flow Agents CLI — Acionador rápido de workflows
 
 Uso dentro da pasta de qualquer projeto:
-  flow-agents                         Lista workflows/skills instalados na pasta atual
-  flow-agents run <slug> [briefing]   Prepara e copia o acionador $<slug> com o briefing
-  flow-agents login                   Autentica no seu Cofre Pessoal (Supabase)
-  flow-agents logout                  Remove a sessão local do CLI
-  flow-agents pull                    Lista workflows salvos no seu Cofre Supabase
-  flow-agents pull <slug> [--force]   Baixa e instala .agents/skills/<slug>/SKILL.md nesta pasta
+  flow-agents                                   Lista workflows/skills instalados na pasta atual
+  flow-agents run <slug> [briefing]             Prepara e copia o acionador $<slug> com o briefing
+  flow-agents login                             Autentica no seu Cofre Pessoal (Supabase)
+  flow-agents logout                            Remove a sessão local do CLI
+  flow-agents pull [--local]                    Lista seus workflows do Cofre + os 7 modelos padrão
+  flow-agents pull <slug|atalho> [--local] [--force]
+                                                Instala .agents/skills/<slug>/SKILL.md nesta pasta
+                                                (ex.: codigo-briefing, codigo, validar, produto, orcamento, criar, ajustar)
 `)
 }
 
