@@ -64,7 +64,7 @@ Objetivos:
 - Vincular a raiz de uma pasta local e manter múltiplos projetos.
 - Persistir referências e estado de instalação no navegador, solicitar novamente a permissão de acesso quando necessário e permitir desvincular sem apagar arquivos do projeto.
 - Importar skills da biblioteca do Codex, incluindo `.agents/skills` e `.codex/skills`.
-- Selecionar workflows por projeto e instalá-los/atualizá-los em `.agents/skills/<slug>/SKILL.md`.
+- Selecionar workflows por projeto e instalá-los/atualizá-los em `.agents/skills/<slug>/SKILL.md`, tanto pela interface web (local ou publicada em `https://thats-flow-agents.vercel.app/`) quanto pelo terminal via `flow-agents pull <slug|atalho> [--local] [--force]`.
 - Detectar nomes de destino inválidos ou repetidos.
 - Não sobrescrever silenciosamente arquivos que foram alterados fora da Oficina; mostrar o conflito e manter o conteúdo existente.
 - Instalar ou empacotar também as skills usadas como dependências pelo workflow para que o Codex consiga resolvê-las no projeto.

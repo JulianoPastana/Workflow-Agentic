@@ -20,7 +20,7 @@ Este documento registra a arquitetura implementada no banco de dados e no client
 | Guia rápido da pasta `supabase/` | Concluído | [supabase/README.md](../supabase/README.md) |
 | Autenticação PKCE de dono único e Cofre Pessoal no frontend (`@supabase/supabase-js` sob demanda) | Concluído | [src/cloudSync.js](../src/cloudSync.js), [src/CloudVault.jsx](../src/CloudVault.jsx) |
 | Integração do Cofre no CLI global (`flow-agents login` e `flow-agents pull`) | Concluído | [bin/flow-agents.mjs](../bin/flow-agents.mjs) |
-| Usuário proprietário criado, `http://localhost:4173` configurado e signups públicos desativados | Concluído | Painel Supabase → Authentication |
+| Usuário proprietário criado, `https://thats-flow-agents.vercel.app/` e `http://localhost:4173` configurados e signups públicos desativados | Concluído | Painel Supabase → Authentication |
 
 ---
 
@@ -83,7 +83,7 @@ Todas as tabelas possuem `id uuid primary key`, `owner_id uuid not null default 
 ### 2.5 Verificações executadas
 
 - [supabase/tests/rls_isolation.sql](../supabase/tests/rls_isolation.sql): **17 verificações aprovadas** em transação com `ROLLBACK` (incluindo validação de `deliverable_type`, isolamento total entre usuário A, usuário B, sessão anônima e papel `anon`).
-- **Suíte Node (`npm.cmd test`):** **25/25 testes aprovados** (incluindo `tests/deliverables.test.js` e `tests/cloudSync.test.js`).
+- **Suíte Node (`npm.cmd test`):** **41/41 testes aprovados** (incluindo `tests/deliverables.test.js`, `tests/cloudSync.test.js`, `tests/templates.test.js` e `tests/pullCatalog.test.js`).
 - **Build de produção (`npm.cmd run build`):** aprovado em `661 ms` com carregamento sob demanda do Cofre (`17,01 kB`) e do SDK Supabase (`219,16 kB`, abaixo do limite de `500 kB`).
 - **Supabase Security Advisor:** `0` alertas ativos.
 - **Auditoria HM:** revisado por `security-auditor` (`hm-security`) e `qa-engineer` (`hm-qa`), com todas as correções incorporadas.
@@ -101,6 +101,6 @@ Com o Cofre Pessoal e a sessão autenticada prontos, o próximo passo é usar **
 
 ### 3.2 Fase 3.0b (Opcional) — Sincronização automática contínua
 
-A Fase 3.0a já resolve backup, restauração entre navegadores e distribuição rápida para projetos via `flow-agents pull`. Caso no futuro você passe a editar simultaneamente em mais de uma máquina e deseje sync em segundo plano:
+A Fase 3.0a já resolve backup, restauração entre navegadores (incluindo a versão publicada em `https://thats-flow-agents.vercel.app/`) e distribuição rápida para pastas de projeto via `flow-agents pull` (tanto para workflows salvos no Cofre quanto para os 7 modelos padrão combinados com os Agentes e Skills do Cofre, ou offline com `--local`). Caso no futuro você passe a editar simultaneamente em mais de uma máquina e deseje sync em segundo plano:
 - [ ] Encapsular o sync de 3 fases em uma função RPC Postgres transacional (`sync_library(payload jsonb)`).
 - [ ] Definir política automática de conflito por `updated_at` e fila offline.

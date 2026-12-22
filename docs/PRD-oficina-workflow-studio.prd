@@ -1,7 +1,7 @@
 # PRD — That's Flow Agents
 
 **Atualizado:** 21 de dezembro de 2026
-**Estado em 21/12/2026** — Produto renomeado de *Oficina* para **That's Flow Agents** com CLI global `flow-agents` (`bin/flow-agents.mjs`), catálogo com sete modelos reutilizáveis, centralização de skills recorrentes nos agentes, sugestão automática de entrega por papel e editor de etapas simplificado (**Resumo da etapa** + **Personalizar etapa**), somados às Etapas **A (2.14 — Entregáveis e modo de ação no Canvas)**, **B (3.0a — Cofre pessoal no Supabase + migration `20261220172355`)** e **C (CLI `flow-agents` para acionar e puxar workflows no terminal)**, implementados e validados (`36/36` testes unitários, `17/17` testes SQL de isolamento, validação real de instalação/execução no Portfólio, validação visual em desktop e celular e build sem avisos). Branch de produção na Vercel definida como `main`. O produto opera como **estúdio de uso individual (single-owner)** com banco em nuvem para backup pessoal e fundação de futuras soluções com IA. Consulte [Personas e compilação](qa-personas.md), [Projetos](qa-projetos.md) e [Portfólio](qa-portfolio.md).
+**Estado em 21/12/2026** — Produto renomeado de *Oficina* para **That's Flow Agents**, publicado em produção na Vercel (`https://thats-flow-agents.vercel.app/`, branch `main`) e equipado com o CLI global `flow-agents` (`bin/flow-agents.mjs` + `src/pullCatalog.js`, suportando workflows do Cofre, os 7 modelos padrão, atalhos curtos e modo offline `--local`). Soma-se ao catálogo de sete modelos reutilizáveis, centralização de skills recorrentes nos agentes, sugestão automática de entrega por papel, editor de etapas simplificado (**Resumo da etapa** + **Personalizar etapa**), Etapas **A (2.14)**, **B (3.0a — Cofre pessoal no Supabase + migration `20261220172355`)** e **C (CLI `flow-agents`)**, validados com `41/41` testes unitários, `17/17` testes SQL de isolamento em produção, instalação/execução real no Portfólio e na Vercel e build sem avisos. O produto opera como **estúdio de uso individual (single-owner)** com banco em nuvem para backup pessoal e fundação de futuras soluções com IA. Consulte [Personas e compilação](qa-personas.md), [Projetos](qa-projetos.md), [Portfólio](qa-portfolio.md) e [Validação da Vercel e do Cofre](validacao-vercel-supabase.md).
 
 **Ressalva operacional** — O Codex CLI reconheceu e invocou `$revisao-portfolio` pelo nome. O executor interno do shell falhou no Windows, então o processo chamador forneceu os arquivos de contexto e gravou as entregas por criação exclusiva. O encadeamento das duas etapas foi comprovado e os arquivos anteriores permaneceram intactos. A gravação autônoma pelo shell do CLI precisa de nova verificação após a recuperação do executor.
 
@@ -18,7 +18,8 @@ Este PRD consolidado orienta a sequência do produto. O [PRD de Projetos e workf
 | 2.13 | Fluxo integrado e execução de workflow no Codex | Validada localmente. Invocação nominal comprovada com gravação assistida, conforme ressalva operacional |
 | 2.14 (Etapa A) | Entregáveis e modo de ação por etapa no Canvas + cópia rápida do acionador `$workflow` | Concluída e validada (`25/25` testes em `npm.cmd test`, build em `661 ms`) |
 | 3.0a (Etapa B) | Cofre pessoal Supabase (migration `20261220172355`, conta única ativa com signups bloqueados, backup em 3 fases e restauração) | Concluída no banco (`17/17` testes SQL, `0` alertas no Advisor), no painel Auth e no frontend (`src/cloudSync.js`, `src/CloudVault.jsx`, chunk sob demanda de `17,01 kB`) |
-| Etapa C | CLI global `flow-agents` (`bin/flow-agents.mjs`, vinculado com `npm.cmd link`) para listar, puxar do Supabase (`pull`) e acionar workflows (`run`) | Concluída, auditada (Segurança + QA HM) e ativa no terminal |
+| Etapa C | CLI global `flow-agents` (`bin/flow-agents.mjs` + `src/pullCatalog.js`, vinculado com `npm.cmd link`) para listar, puxar workflows do Cofre ou qualquer um dos 7 modelos padrão por slug/atalho (`pull`, com modo `--local`) e acionar workflows (`run`) | Concluída, auditada (Segurança + QA HM) e ativa no terminal (`41/41` testes) |
+| Publicação Vercel | Produção publicada em `https://thats-flow-agents.vercel.app/` (branch `main`), `vercel.json` com headers de segurança e Redirect URLs ativas no Supabase Auth | Publicada e validada ([validacao-vercel-supabase.md](validacao-vercel-supabase.md)) |
 
 ## 1. Visão do produto
 
@@ -151,6 +152,7 @@ O fluxo de produto permite investigar uma ideia antes de definir escopo. Ambos o
 - `src/supabaseRows.js` prepara uma conversão dos dados locais em nove conjuntos de linhas com `owner_id`. A função é local e não envia dados.
 - `src/cloudSync.js` e `src/CloudVault.jsx` conectam opcionalmente o estúdio ao Cofre Pessoal no Supabase (carregados sob demanda via *dynamic import*), executando sincronização autenticada em 3 fases, cópia prévia de recuperação em `oficina-v3-backup`, proteção contra chaves privilegiadas (incluindo JWT legado `service_role`) e reconstrução validada por allowlist de colunas.
 - `src/workflowCompiler.js` centraliza a geração do `SKILL.md` (com isolamento contra *prompt injection* indireto e restrição de caminhos sensíveis em etapas de edição de código), compartilhado entre o navegador e o CLI `bin/flow-agents.mjs`.
+- `src/pullCatalog.js` unifica a resolução de destinos do CLI `flow-agents`, combinando workflows salvos no Cofre com os sete modelos padrão (aceitando slugs completos e atalhos curtos `produto`, `orcamento`, `validar`, `criar`, `ajustar`, `codigo` e `codigo-briefing`), herdando agentes e skills personalizados da nuvem ou compilando offline via `--local`.
 - O documento [de migração e do contrato de dados](migracao-local-v3.md) e o guia de [configuração do Supabase](supabase-fase-3.0.md) detalham formato, preservação e operação do cofre.
 
 ### 4.7 Skills e agentes de desenvolvimento
@@ -196,9 +198,10 @@ As etapas 2.11 a 2.13 registram as entregas locais e os limites da validação. 
 | 2.13 | Revisar fluxo integrado de Skills, Agentes, Personas, Workflows e Projetos e concluir uma execução real de workflow no Codex | Validação local concluída com ressalva. Seleção, recusa e recuperação nativas verificadas. Duas execuções por leitura explícita e uma pelo nome com gravação assistida |
 | 2.14 — Etapa A | Adicionar entregáveis e modos de ação opcionais por etapa no Canvas (`deliverable_type`, `deliverable_notes`), selo visual nos nós e cópia rápida do acionador `$workflow` | Concluída e validada nos testes e no build |
 | 3.0a — Etapa B | Cofre pessoal no Supabase: migration `20261220172355`, login de dono único (`PKCE`, signups públicos desativados) e backup/restauração autenticados com cópia local de recuperação | Concluída no código, no banco e no painel do Supabase Auth. Ver [configuração da fase 3.0](supabase-fase-3.0.md) |
-| Etapa C | Acionador rápido via CLI global (`bin/flow-agents.mjs` + `npm.cmd link`) para listar workflows instalados, puxar do Supabase (`flow-agents pull`) e copiar o comando com briefing em UTF-16LE (`flow-agents run`) | Concluída e vinculada globalmente |
+| Etapa C | Acionador rápido via CLI global (`bin/flow-agents.mjs` + `src/pullCatalog.js` + `npm.cmd link`) para listar workflows instalados, puxar fluxos do Cofre ou os 7 modelos padrão por atalho/slug (`flow-agents pull`, inclusive offline com `--local`) e copiar o comando com briefing em UTF-16LE (`flow-agents run`) | Concluída e vinculada globalmente |
+| 3.2 — Publicação Vercel | Hospedagem independente em `https://thats-flow-agents.vercel.app/` conectada à branch `main`, com `vercel.json`, variáveis públicas do Supabase e validação remota de RLS | Concluída e validada em produção |
 | 3.1 — Etapa D | Soluções com IA via Supabase Edge Functions (gerar/refinar skills e apoiar montagem de workflows mantendo chaves seguras no servidor e revisão humana antes de salvar) | Próxima etapa do produto |
-| 3.0b / 3.2 | Sincronização automática contínua entre múltiplos dispositivos e/ou publicação web remota | Opcional / pós-MVP pessoal |
+| 3.0b | Sincronização automática contínua entre múltiplos dispositivos | Opcional / pós-MVP pessoal |
 
 ### 7.1 Etapa 2.13 — roteiro de validação integrada
 
@@ -228,7 +231,6 @@ Usar dados fictícios em uma biblioteca de teste e uma pasta de destino controla
 | --- | --- | --- |
 | 3.1 — Etapa D (IA) | Definir provedor LLM, modelo, orçamento e escopo inicial de geração/refino (skills, agentes e apoio ao canvas) | Edge Function autenticada por JWT no Supabase com segredo no Vault/Secrets; rascunho editável e descartável no frontend sem gravação automática; tratamento de limites e falhas |
 | 3.0b — Sync contínuo *(opcional)* | Avaliar necessidade de sincronização automática multi-sessão além do backup/pull manual já entregue na 3.0a | Regra de conflito por `updated_at`, fila offline e propagação automática entre abas/dispositivos |
-| 3.2 — Publicação *(opcional)* | Escolher hospedagem privada/remota caso deseje acessar a Oficina fora de `localhost:4173` | Build reproduzível, `Redirect URL` de produção no Supabase Auth, revisão com `release-engineer` e restauração da biblioteca na nova origem |
 
 ## 8. Requisitos para a assistência por IA futura
 
@@ -296,5 +298,8 @@ Nenhuma aplicação consegue prometer risco zero. A Oficina deve aplicar control
 
 - [PRD de Projetos e workflows no Codex](PRD-projetos-e-workflows-codex.prd)
 - [Migração local v3 e preparação do esquema Supabase](migracao-local-v3.md)
+- [Configuração do Supabase (Fase 3.0)](supabase-fase-3.0.md)
+- [Validação da Vercel e do Cofre](validacao-vercel-supabase.md)
+- [Estratégia de skills de design e UX](estrategia-skills-design-ux.md)
 - [Instruções de instalação e uso](../README.md)
 - [Regras de design do projeto](../AGENTS.md)
