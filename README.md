@@ -1,8 +1,10 @@
 # That's Flow Agents
 
-Na primeira vez ou após atualizar as dependências, execute `npm.cmd ci` na pasta do projeto. Para conectar ao seu cofre pessoal no Supabase em uma nova máquina, copie `.env.example` para `.env.local` (ignorado pelo Git) e informe `VITE_SUPABASE_URL` e `VITE_SUPABASE_PUBLISHABLE_KEY` (`sb_publishable_...`). No Windows, inicie com `npm.cmd run dev:local` e abra http://localhost:4173 (ou acesse diretamente a URL publicada na Vercel a partir da branch `main`). O projeto foi testado com Node.js 24. Em outros sistemas, use `npm` no lugar de `npm.cmd`.
+Aplicação publicada em produção na Vercel (a partir da branch `main`): **https://thats-flow-agents.vercel.app/**.
 
-Se já usa outra porta local, mantenha o endereço original para acessar os dados salvos naquela origem. Por exemplo, para a porta 5174, use `npm.cmd run dev -- --host localhost --port 5174 --strictPort`. Portas diferentes, `localhost`, `127.0.0.1` e o domínio da Vercel possuem armazenamentos locais separados — use o botão **Cofre** para sincronizar a biblioteca entre eles.
+Para rodar localmente, na primeira vez ou após atualizar as dependências, execute `npm.cmd ci` na pasta do projeto. Para conectar ao seu cofre pessoal no Supabase em uma nova máquina, copie `.env.example` para `.env.local` (ignorado pelo Git) e informe `VITE_SUPABASE_URL` e `VITE_SUPABASE_PUBLISHABLE_KEY` (`sb_publishable_...`). No Windows, inicie com `npm.cmd run dev:local` e abra http://localhost:4173. O projeto foi testado com Node.js 24. Em outros sistemas, use `npm` no lugar de `npm.cmd`.
+
+Se já usa outra porta local, mantenha o endereço original para acessar os dados salvos naquela origem. Por exemplo, para a porta 5174, use `npm.cmd run dev -- --host localhost --port 5174 --strictPort`. Portas diferentes, `localhost`, `127.0.0.1` e o domínio `https://thats-flow-agents.vercel.app` possuem armazenamentos locais (`localStorage` e `IndexedDB`) separados — use o botão **Cofre** para sincronizar a biblioteca entre eles.
 
 Se o Vite indicar outra instância em execução, abra o endereço informado. Para reiniciar após mudanças na configuração, encerre os servidores antigos do That's Flow Agents com Ctrl+C nos respectivos terminais antes de iniciar novamente. Não limpe os dados do site.
 
@@ -41,10 +43,10 @@ O **That's Flow Agents** (anteriormente *Oficina*) é um estúdio pessoal para o
 
 | Etapa | Foco | Estado |
 | --- | --- | --- |
-| **Etapa A (2.14)** | Entregáveis e modo de ação por etapa no Canvas (Relatório, Briefing/orçamento, Figma, Validar código sem editar, Construir/alterar código) + cópia rápida do acionador `$workflow` | Concluída e validada (`36/36` testes) |
-| **Etapa B (3.0a)** | Cofre pessoal no Supabase (migration `20261220172355`, conta de dono único ativa com signups bloqueados, fluxo PKCE, backup idempotente em 3 fases e restauração com cópia local) | Concluída e configurada |
-| **Etapa C** | CLI global (`flow-agents` em `bin/flow-agents.mjs`, vinculado via `npm.cmd link`) para listar workflows da pasta, puxar do Cofre Supabase (`flow-agents pull`) e copiar/preparar o acionador (`flow-agents run`) | Concluída e ativa no terminal |
-| **Publicação Vercel** | Deploy independente na Vercel conectado à branch `main`, com `vercel.json` (headers de segurança) e integração ao Cofre Supabase | Configurada |
+| **Etapa A (2.14)** | Entregáveis e modo de ação por etapa no Canvas (Relatório, Briefing/orçamento, Figma, Validar código sem editar, Construir/alterar código) + cópia rápida do acionador `$workflow` | Concluída e validada (`41/41` testes) |
+| **Etapa B (3.0a)** | Cofre pessoal no Supabase (migration `20261220172355`, conta de dono único ativa com signups bloqueados, fluxo PKCE, backup idempotente em 3 fases e restauração com cópia local) | Concluída e validada em produção (`17/17` testes SQL) |
+| **Etapa C** | CLI global (`flow-agents` em `bin/flow-agents.mjs`, vinculado via `npm.cmd link`) com catálogo integrado do Cofre + 7 modelos padrão, atalhos curtos e modo `--local` | Concluída e ativa no terminal |
+| **Publicação Vercel** | Deploy independente em `https://thats-flow-agents.vercel.app/` conectado à branch `main`, com `vercel.json` (headers de segurança) e integração ao Cofre Supabase | Publicada e validada ([relatório](docs/validacao-vercel-supabase.md)) |
 | **Etapa D (3.1)** | Soluções com IA via Supabase Edge Functions (chaves seguras no servidor para criar/refinar skills e apoiar fluxos com revisão humana) | Próxima etapa |
 
 ## Dados locais e Cofre pessoal (Supabase)
@@ -55,14 +57,53 @@ Nenhum dado é enviado automaticamente: a biblioteca opera localmente por padrã
 
 ## Acionador rápido via CLI (`flow-agents`)
 
-O binário `flow-agents` (`bin/flow-agents.mjs`) fica disponível globalmente em qualquer terminal após rodar `npm.cmd link` uma vez na pasta do projeto (ou localmente via `npm.cmd run flow-agents -- <comando>`).
+O binário `flow-agents` (`bin/flow-agents.mjs`) fica disponível globalmente em qualquer terminal após rodar `npm.cmd link` uma vez na pasta do That's Flow Agents (ou localmente via `npm.cmd run flow-agents -- <comando>`).
 
-Comandos disponíveis dentro da pasta do projeto onde você vai trabalhar:
+- **`flow-agents` (CLI):** autentica no seu Cofre do Supabase, lista e instala workflows ou modelos em `.agents/skills/<slug>/SKILL.md` e copia o comando `$<slug> <briefing>` pronto para a área de transferência (`Ctrl+V`).
+- **Agente de código (Codex, Antigravity, Claude Code):** é onde você cola o comando copiado para executar as etapas, editar arquivos autorizados e gravar os relatórios em `resultados/<slug>/`.
 
-- `flow-agents` (ou `flow-agents list`): lista os workflows e skills instalados em `.agents/skills/` e `.codex/skills/` daquela pasta.
-- `flow-agents run <slug> "Seu briefing"` (ou atalho `flow-agents <slug> "Seu briefing"`): valida o workflow, monta `$<slug> Seu briefing` e copia direto para a área de transferência do Windows em UTF-16LE (preservando acentuação), pronto para colar no Codex ou agente de código.
-- `flow-agents login` / `flow-agents logout`: autentica o CLI no seu Cofre Supabase (com senha oculta ou código OTP; sessão salva localmente em `~/.flow-agents/session.json`, com leitura compatível de `~/.oficina/session.json`, fora de qualquer repositório Git).
-- `flow-agents pull` e `flow-agents pull <slug|atalho> [--local] [--force]`: lista tanto os workflows salvos no seu Cofre Supabase quanto os **7 modelos padrão** (`produto`, `orcamento`, `validar`, `criar`, `ajustar`, `codigo`, `codigo-briefing`) e instala `.agents/skills/<slug>/SKILL.md` diretamente na pasta atual sem abrir o navegador. Conectado ao Cofre, os modelos padrão herdam automaticamente os Agentes e Skills personalizados da sua nuvem (e priorizam sua versão salva caso exista com o mesmo destino); com `--local`, funciona 100% offline usando os agentes e skills padrão embutidos.
+### Passo a passo para iniciar ou trabalhar em qualquer pasta pelo terminal
+
+1. **Autenticar uma única vez na máquina** *(opcional para uso offline com `--local`)*:
+   ```powershell
+   flow-agents login
+   ```
+   A sessão fica salva em `~/.flow-agents/session.json` (com leitura compatível de `~/.oficina/session.json`), fora de qualquer repositório Git.
+2. **Criar (ou abrir) a pasta do projeto:**
+   ```powershell
+   mkdir meu-novo-projeto
+   cd meu-novo-projeto
+   ```
+3. **Listar o catálogo disponível e instalar o workflow ou modelo desejado:**
+   ```powershell
+   flow-agents pull
+   flow-agents pull codigo-briefing
+   ```
+4. **Gerar e copiar o acionador com o seu briefing para o `Ctrl+V`** *(aceita tanto o slug completo quanto o atalho curto)*:
+   ```powershell
+   flow-agents codigo-briefing "Projeto novo. Use hm-init. Quero criar..."
+   ```
+5. **Executar no agente de IA:** abra o Codex ou Antigravity nessa mesma pasta e cole (`Ctrl+V`).
+
+### Atalhos curtos dos 7 modelos padrão no CLI
+
+| Atalho curto | Destino instalado (`.agents/skills/<slug>/SKILL.md`) | Uso principal |
+| --- | --- | --- |
+| `produto` | `$estruturar-um-produto` | Descobrir problema, explorar perfis e fechar briefing |
+| `orcamento` | `$montar-orcamento` | Delimitar escopo, estimar esforço por fase e redigir proposta |
+| `validar` | `$validar-layout` | Auditoria encadeada de UX, UI, acessibilidade e priorização |
+| `criar` | `$criar-layout-no-figma` | Definir telas/estados, criar frames no Figma e revisar |
+| `ajustar` | `$ajustar-no-figma` | Conferir itens aprovados, aplicar ajustes no Figma e revisar |
+| `codigo` | `$implementar-a-partir-do-figma` | Critérios de aceite, implementação em código, QA e correções |
+| `codigo-briefing` | `$implementar-a-partir-de-um-briefing` | Critérios, implementação a partir de briefing textual, QA e correções |
+
+### Referência de comandos do `flow-agents`
+
+- `flow-agents` (ou `flow-agents list`): lista os workflows e skills já instalados em `.agents/skills/` e `.codex/skills/` da pasta atual.
+- `flow-agents login` / `flow-agents logout`: gerencia a sessão local autenticada no seu Cofre Supabase.
+- `flow-agents pull [--local]`: lista seus workflows salvos em **Meus workflows** no Cofre Supabase + os **7 modelos padrão**.
+- `flow-agents pull <slug|atalho> [--local] [--force]`: instala `.agents/skills/<slug>/SKILL.md` na pasta atual (bloqueando symlinks externos e preservando edições locais divergentes, salvo com `--force`). Conectado ao Cofre, os modelos padrão herdam automaticamente os **Agentes e Skills personalizados da sua nuvem** e priorizam sua versão salva caso exista com o mesmo destino; com `--local`, opera 100% offline usando os agentes e skills padrão embutidos.
+- `flow-agents run <slug|atalho> "Seu briefing"` (ou `flow-agents <slug|atalho> "Seu briefing"`): valida o workflow instalado, monta `$<slug> Seu briefing` e copia em UTF-16LE para a área de transferência do Windows.
 
 ## Componentes e biblioteca de Skills
 
@@ -105,7 +146,7 @@ No workflow, escolha **Usar como referência** para orientar a análise ou **Sim
 
 ## Projetos locais
 
-Use Chrome ou Edge em http://localhost:4173 ou na URL HTTPS publicada na Vercel. O That's Flow Agents usa o seletor de pastas do navegador e guarda os vínculos no IndexedDB desta origem. O navegador pode pedir acesso novamente.
+Use Chrome ou Edge em http://localhost:4173 ou em https://thats-flow-agents.vercel.app/. O That's Flow Agents usa o seletor de pastas do navegador e guarda os vínculos (`FileSystemDirectoryHandle`) apenas no IndexedDB daquela origem. Caso apague uma pasta de teste diretamente no sistema operacional, use **Desvincular** ao lado do seletor em **Projetos** para remover o registro local do navegador. O navegador pode pedir acesso novamente ao reabrir a sessão.
 
 1. Em Projetos, use **Importar arquivos** para escolher um ou mais `SKILL.md`. Em navegadores compatíveis, **Importar pasta de skills** procura na pasta escolhida e até três níveis abaixo dela. Você pode selecionar uma skill ou uma biblioteca como `%USERPROFILE%\.agents\skills` ou `%USERPROFILE%\.codex\skills`. Marque as skills desejadas e confirme. O aplicativo ignora nomes repetidos e arquivos acima de 1 MB. A importação copia nome, descrição e instruções. Revise referências a scripts, imagens ou outros arquivos auxiliares antes de usar.
 2. Em **Agentes**, vincule as skills recorrentes aos responsáveis. Em **Workflows**, escolha os agentes de cada etapa.
@@ -120,4 +161,4 @@ Vincule ao agente os métodos que ele costuma usar em vários trabalhos. As etap
 
 Ao revisar agentes com vínculos incompletos, abra o editor do agente e use **Adicionar skills sugeridas**. A ação apresenta as skills disponíveis ainda não vinculadas. Salve o agente para confirmar a inclusão. A restauração do Cofre preserva os vínculos gravados na nuvem, inclusive remoções feitas anteriormente. Em backups antigos, confira os agentes restaurados e complete seus vínculos conforme necessário. Ao criar um agente padrão ausente a partir de um modelo, o That's Flow Agents usa as instruções completas de `hm-engineer` e `hm-qa` e associa outras skills sugeridas já disponíveis na biblioteca.
 
-O AGENT.md exportado inclui no cabeçalho YAML a cor (`avatar_color`) e os nomes técnicos das skills, por exemplo `skills: [revisao-figma]`. Ao importar, o aplicativo procura nomes exatos na biblioteca e avisa quais ficaram sem vínculo. Para levar as instruções para outra biblioteca, importe primeiro as skills e depois o agente.
+O AGENT.md exportado inclui no cabeçalho YAML a cor (`avatar_color`) e os nomes técnicos das skills, por exemplo `skills: [revisao-figma]`. Ao importar, o aplicativo procura nomes exatos na biblioteca e avisa quais ficaram sem vínculo. Para levar as instruções para outra biblioteca, importe primeiro as skills e depois o agente. Consulte também a [estratégia de roteamento de skills de design e UX](docs/estrategia-skills-design-ux.md).
