@@ -2,6 +2,22 @@
 
 Aplicação publicada em produção na Vercel (a partir da branch `main`): **https://thats-flow-agents.vercel.app/**.
 
+## O que é o MVP
+
+That's Flow Agents é um estúdio pessoal para organizar instruções de **Skills**, papéis de **Agentes** e **Personas**, e montar **Workflows** com etapas, dependências e entregas. O MVP prepara os arquivos e o acionador para um host de IA trabalhar numa pasta de projeto.
+
+O fluxo é: **montar o workflow → escolher/vincular a pasta → instalar a skill → abrir a pasta no host → executar o acionador → revisar as entregas**. A aplicação guarda e distribui as instruções; quem executa as etapas e edita arquivos é o host (Codex, ou outro compatível). O CLI também prepara o acionador, mas não executa modelos por conta própria. Handoffs para agentes separados dependem de o host suportar delegação e de os agentes estarem configurados no projeto. Codex é o host documentado para o MVP; probes separados confirmaram handoffs para os agentes configurados, enquanto a execução integral de todas as etapas no runtime continua dependente do acesso do host ao workspace.
+
+### Usar o Flow Agents em cinco passos
+
+1. Abra **Workflows**, escolha um dos sete modelos ou crie um workflow, e revise as etapas, agentes, skills e entregas.
+2. Informe o briefing e selecione ou vincule a pasta de destino. Em **Projetos**, confirme também quais workflows serão instalados.
+3. Instale o workflow. O arquivo fica em `.agents/skills/<slug>/SKILL.md`; revise o destino e o conteúdo antes de seguir.
+4. Abra essa pasta no Codex. Use **Instalar e copiar comando** no app ou, se o CLI estiver disponível, rode `flow-agents run <slug> "Seu briefing"` dentro da pasta. Cole o acionador no host. O host precisa de acesso à pasta e, para handoffs separados, suporte a subagentes e as definições em `.codex/agents/`.
+5. Acompanhe as perguntas do host, aprove mudanças quando necessário e revise os relatórios em `resultados/<slug>/`. Em execuções posteriores, os relatórios usam uma pasta `execucao-NN` para preservar os anteriores.
+
+Para uma análise sem escrita de código, configure a entrega como **Relatório ou avaliação** e use **Copiar instruções**. Para implementação, escolha uma entrega de código e confira o escopo antes de autorizar a execução. O Supabase guarda a biblioteca pessoal sincronizada; o workflow e os arquivos do projeto continuam sendo executados e revisados na pasta escolhida.
+
 Para rodar localmente, na primeira vez ou após atualizar as dependências, execute `npm.cmd ci` na pasta do projeto. Para conectar ao seu cofre pessoal no Supabase em uma nova máquina, copie `.env.example` para `.env.local` (ignorado pelo Git) e informe `VITE_SUPABASE_URL` e `VITE_SUPABASE_PUBLISHABLE_KEY` (`sb_publishable_...`). No Windows, inicie com `npm.cmd run dev:local` e abra http://localhost:4173. O projeto foi testado com Node.js 24. Em outros sistemas, use `npm` no lugar de `npm.cmd`.
 
 Se já usa outra porta local, mantenha o endereço original para acessar os dados salvos naquela origem. Por exemplo, para a porta 5174, use `npm.cmd run dev -- --host localhost --port 5174 --strictPort`. Portas diferentes, `localhost`, `127.0.0.1` e o domínio `https://thats-flow-agents.vercel.app` possuem armazenamentos locais (`localStorage` e `IndexedDB`) separados — use o botão **Cofre** para sincronizar a biblioteca entre eles.

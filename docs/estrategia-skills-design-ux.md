@@ -1,7 +1,8 @@
 # Estratégia de skills de design e UX
 
-**Status:** proposta para avaliação  
-**Escopo:** biblioteca e roteamento de skills usados pelo Codex e pelos workflows do That's Flow Agents  
+**Status:** em execução; critérios de aceite em acompanhamento
+
+**Escopo:** biblioteca e roteamento de skills usados pelo Codex e pelos workflows do That's Flow Agents
 **Objetivo:** incorporar conhecimento novo sem duplicar regras, diluir o design system local ou carregar todas as skills em toda tarefa.
 
 ## Decisão proposta
@@ -185,3 +186,37 @@ Não contar número de skills como medida de inteligência. O sinal de sucesso �
 - `better-interface` deve ser comparada com `impeccable` antes de ativar ambas no mesmo workflow.
 - A compatibilidade de `senior-eye` depende do Node e de Chrome/Chromium acessíveis no ambiente de execução.
 - Não instalar ou executar comandos externos automaticamente como parte desta proposta.
+
+## Registro de execução e BDD
+
+Este BDD é o contrato de aceite para organizar a biblioteca e os workflows do That's Flow Agents. Não é uma skill a ser anexada a todas as etapas. Cada cenário deve ser marcado como concluído apenas após conferir a configuração visível no aplicativo ou a execução real do workflow.
+
+| Cenário | Estado | Evidência atual / pendência |
+| --- | --- | --- |
+| 1 — Nova tela sem referência de Figma | Executado na cópia; handoff smoke testado | Execução isolada registrada em `Teste - Agents Flow/resultados/implementar-a-partir-de-um-briefing/execucao-01/`. Product Designer + `impeccable` orientaram os critérios. |
+| 2 — Análise visual sem autorização para editar | Executado como relatório | Etapa visual registrou evidências observadas e limites sem editar código durante a revisão. Não equivale a uma nova execução integral via Codex. |
+| 3 — Revisão anti-slop | Executado como revisão visual | Etapa 6 revisou a interface e registrou padrão mobile corrigido. A resposta do subagente `product-designer` foi comprovada em probe separado; isso não prova aplicação de `senior-eye` numa execução integral do agente UI. |
+| 4 — Dados extremos | Executado em QA | Testes cobriram lista vazia, 0/1/vários vínculos e dado ausente; `break-ui` aparece na configuração portátil, mas sua aplicação não foi isolada por evento de host na execução completa. |
+| 5 — Gestos e movimento | Não aplicável ao filtro validado | O escopo não introduziu gesto nem motion. `apple-design` só se aplica quando esses comportamentos fazem parte da tarefa. |
+| 6 — Seleção de skill nova | Concluído como decisão | Skills da coleção Jakub não foram instaladas. `break-ui` permanece a única skill de worst-case. |
+| 7 — Ferramenta ou dependência confundida com skill | Concluído como decisão | `hairline` permanece dependência opcional; ICM e Blender não entram no fluxo comum de UI; HyperFrames/GSAP ficam separados. |
+| 8 — Entrega de interface | Seis etapas concluídas na cópia; execução integral via Codex pendente | A tentativa de repetir todas as etapas via Codex não abriu os arquivos devido à indisponibilidade do serviço de terminal do workspace. Handoffs `product-designer`, `software-engineer` e `qa-engineer` foram confirmados em probes individuais, não numa rodada funcional única. |
+
+### Piloto de instalação
+
+O workflow foi preparado e salvo no navegador. A tentativa de vincular esta raiz foi cancelada no seletor de diretórios; por isso ele não foi instalado nesta pasta. Uma cópia isolada em `Teste - Agents Flow` recebeu e executou a skill, com relatórios em `execucao-01/`; consulte também o resultado da última tentativa Codex em `execucao-02/validacao-final.md`. Para instalar nesta raiz, use o app ou o download manual de `SKILL.md`.
+
+### Walk test ICM (revisão limitada)
+
+- A entrada do repo aponta para regras locais e para uso de skills; o documento atual registra papéis, roteamento, cenários, status e próximos gates.
+- Os arquivos portáteis têm um arquivo principal por skill, sem links relativos quebrados por dependências não importadas; os limites dos resumos estão escritos dentro deles.
+- O workflow configurado tem uma sequência compreensível e termina em verificação/revisão, mas ainda precisa da instalação no projeto e da execução para provar que entradas, outputs e checks se conectam na prática.
+- Não foi feita migração de diretórios nem criada uma árvore ICM completa: a skill recomenda não estruturar além do que o processo recorrente justifica.
+
+### Decisão sobre Jakub Krehel
+
+Não instalar o pacote completo agora. A biblioteca já cobre os papéis essenciais com `impeccable`, `senior-eye` e `break-ui`. Se uma lacuna aparecer no piloto, avaliar uma skill pontual da coleção. Em particular, não instalar `break`, pois duplicaria `break-ui`; `better-interface` só deve entrar se uma revisão real mostrar que falta uma auditoria abrangente que `impeccable` não cubra.
+
+### Validação ICM
+
+Use `icm-architect` como revisão estrutural desta documentação e do mapa de roteamento, não como auditor visual da interface nem como substituto dos cenários BDD. A estrutura atual tem um documento detalhado e o `AGENTS.md` como entrada operacional. Se o documento crescer ou o fluxo se tornar repetido por etapas com artefatos, dividir em contratos de etapa só quando isso reduzir ambiguidade; não criar uma árvore ICM especulativa agora.
