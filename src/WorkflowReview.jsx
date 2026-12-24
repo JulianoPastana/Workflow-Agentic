@@ -1,12 +1,14 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import { Copy, Download, FolderOpen } from 'lucide-react'
+import { Copy, Download, FolderOpen, ImagePlus } from 'lucide-react'
 import { Choice } from './Choice'
 import { Button } from './components/ui/button'
 import { Textarea } from './components/ui/textarea'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from './components/ui/dialog'
 import { deliverableMeta } from './deliverables'
 import { agentIdentity } from './agentLibrary'
+
+const imageTypes={'image/png':'png','image/jpeg':'jpg','image/webp':'webp','image/gif':'gif','image/avif':'avif'}
 
 const continuations={
   produto:[['orcamento','Montar orçamento'],['criar','Criar layout'],['codigo-briefing','Implementar pelo briefing']],
@@ -16,7 +18,7 @@ const continuations={
 }
 
 function WorkflowReview({flow,projectOptions,issues,command,agents,skillNames,onInstall,onDownload,close,
-  template,compiled,onLink,initialContext,onContinue}){
+  template,compiled,onLink,initialContext,onContinue,onSaveImages}){
   const [open,setOpen]=useState(true)
   const [options,setOptions]=useState(projectOptions)
   const [project,setProject]=useState(()=>{
@@ -27,20 +29,44 @@ function WorkflowReview({flow,projectOptions,issues,command,agents,skillNames,on
   })
   const [brief,setBrief]=useState(initialContext.brief ?? '')
   const [references,setReferences]=useState(initialContext.references ?? '')
-  const [initialize,setInitialize]=useState(false)
+  const [projectMode,setProjectMode]=useState(initialContext.projectMode ?? '')
+  const [images,setImages]=useState(initialContext.images ?? [])
+  const [imageFeedback,setImageFeedback]=useState('')
+  const imageInput=useRef(null)
+  const savedImages=useRef(null)
   const next=useRef(null)
   const [pending,setPending]=useState(false)
   const [feedback,setFeedback]=useState('')
   const heading=useRef(null)
   const blocked=issues.length>0
   const canLink=typeof window.showDirectoryPicker==='function'
-  const writesCode=flow.steps.some(step=>step.deliverable_type==='implementacao-codigo')
+  const firstWriteIndex=flow.steps.findIndex(step=>step.deliverable_type==='implementacao-codigo')
+  const writesCode=firstWriteIndex>=0
   const usesFigma=flow.steps.some(step=>step.deliverable_type==='figma')
   const requiresFolder=writesCode||flow.steps.some(step=>step.deliverable_type==='auditoria-codigo')
-  const context=[brief.trim(),references.trim() && 'Referências\n'+references.trim()].filter(Boolean).join('\n\n')
-  const request=[initialize && 'Projeto novo. Use hm-init para preparar a base antes de implementar.',context && 'Briefing desta execução\n'+context].filter(Boolean).join('\n\n')
-  const fullCommand=[command.trim(),request].filter(Boolean).join('\n\n')
+  function requestFor(paths=[]){
+    const imageContext=paths.length
+      ? 'Imagens na pasta do projeto\n'+paths.map((path,index)=>`- ${path} · ${images[index].file.name}`).join('\n')
+      : images.length?'Imagens a anexar no Codex\n'+images.map(({file})=>'- '+file.name).join('\n'):''
+    const context=[brief.trim(),references.trim() && 'Referências\n'+references.trim(),imageContext].filter(Boolean).join('\n\n')
+    return [writesCode && projectMode,context && 'Briefing desta execução\n'+context].filter(Boolean).join('\n\n')
+  }
+  const request=requestFor()
+  const commandFor=paths=>[command.trim(),requestFor(paths)].filter(Boolean).join('\n\n')
+  const fullCommand=commandFor(savedImages.current?.project===project && savedImages.current.images===images
+    ? savedImages.current.paths : undefined)
   const followups=continuations[template?.id]
+
+  function addImages(files){
+    const accepted=[]
+    const rejected=[]
+    for(const file of files){
+      if(!Object.hasOwn(imageTypes,file.type)||file.size===0||file.size>10*1024*1024) rejected.push(file.name)
+      else accepted.push({file,extension:imageTypes[file.type],id:crypto.randomUUID()})
+    }
+    if(accepted.length) setImages(previous=>[...previous,...accepted])
+    setImageFeedback(rejected.length?'Confira o formato e o limite de 10 MB por imagem: '+rejected.join(', '):'')
+  }
 
   async function act(action,fallback){
     setPending(true)
@@ -66,8 +92,19 @@ function WorkflowReview({flow,projectOptions,issues,command,agents,skillNames,on
     const result=await onInstall(project)
     if(!result) return false
     try {localStorage.setItem('oficina-last-folder',project)} catch { /* A preferência é opcional. */ }
+    let savedCommand=fullCommand
+    if(images.length){
+      if(savedImages.current?.project!==project||savedImages.current.images!==images){
+        try{
+          savedImages.current={project,images,paths:await onSaveImages(project,images)}
+        }catch(error){
+          throw Error(result+' Não foi possível gravar as imagens. '+error.message)
+        }
+      }
+      savedCommand=commandFor(savedImages.current.paths)
+    }
     try {
-      await navigator.clipboard.writeText(fullCommand)
+      await navigator.clipboard.writeText(savedCommand)
       return result+' Comando copiado. Cole no Codex aberto nessa pasta.'
     } catch {
       return result+' Use Copiar comando ou copie o texto manualmente.'
@@ -77,7 +114,7 @@ function WorkflowReview({flow,projectOptions,issues,command,agents,skillNames,on
   return <Dialog open={open} onOpenChange={value=>{if(!pending)setOpen(value)}}>
     <DialogContent className="max-h-[calc(100dvh-2rem)] grid-rows-[auto_minmax(0,1fr)_auto] gap-0 overflow-hidden p-0 sm:max-w-2xl"
       onOpenAutoFocus={event=>{event.preventDefault();heading.current?.focus()}}
-      onCloseAutoFocus={event=>{event.preventDefault();close();if(next.current)queueMicrotask(()=>onContinue(next.current,{brief,references}))}}>
+      onCloseAutoFocus={event=>{event.preventDefault();close();if(next.current)queueMicrotask(()=>onContinue(next.current,{brief,references,images,projectMode}))}}>
       <DialogHeader className="border-b px-5 py-4 pr-12 text-left sm:px-6 sm:pr-12">
         <DialogTitle ref={heading} tabIndex={-1} className="m-0 outline-none break-words">{flow.name}</DialogTitle>
         <DialogDescription className="break-words">{flow.description || 'Prepare o comando para executar este workflow no Codex.'}</DialogDescription>
@@ -93,9 +130,31 @@ function WorkflowReview({flow,projectOptions,issues,command,agents,skillNames,on
             placeholder={template?.placeholder || 'Descreva o que precisa e o que já decidiu.'}
             onChange={event=>{setBrief(event.target.value);setFeedback('')}}/>
           <label className="mt-2 font-semibold" htmlFor="workflow-refs">Referências (opcional)</label>
-          <Textarea id="workflow-refs" value={references} disabled={pending} placeholder={template?.referencesPlaceholder || 'Links do Figma, documentos ou caminhos de arquivos'}
+          <Textarea id="workflow-refs" value={references} disabled={pending} placeholder={template?.referencesPlaceholder || 'Links, documentos ou caminhos de arquivos'}
+            onPaste={event=>{
+              const files=[...event.clipboardData.files]
+              if(files.length){event.preventDefault();addImages(files)}
+            }}
             onChange={event=>{setReferences(event.target.value);setFeedback('')}}/>
-          <p className="text-muted-foreground">Anexe imagens e arquivos no Codex. O briefing fica neste formulário até você fechar.</p>
+          <p className="text-muted-foreground">Links do Pinterest são referências de página. Para enviar a imagem, cole uma captura neste campo ou anexe o arquivo.</p>
+          <div>
+            <input ref={imageInput} type="file" accept={Object.keys(imageTypes).join(',')} multiple hidden
+              onChange={event=>{addImages(event.target.files);event.target.value=''}}/>
+            <Button variant="outline" disabled={pending} onClick={()=>imageInput.current?.click()}><ImagePlus/>Anexar imagens</Button>
+          </div>
+          <p className="text-muted-foreground">PNG, JPEG, WebP, GIF ou AVIF de até 10 MB por imagem.</p>
+          <p role="status" className="empty:hidden">{imageFeedback}</p>
+          {images.length>0 && <>
+            <ul className="m-0 grid list-none gap-2 p-0" aria-label="Imagens anexadas">
+              {images.map(image=><li key={image.id} className="flex min-w-0 flex-wrap items-center gap-3 rounded-md border border-solid border-border p-2">
+                <ImagePreview file={image.file}/>
+                <span className="min-w-0 flex-1 break-all">{image.file.name}</span>
+                <Button variant="ghost" size="sm" disabled={pending} aria-label={'Remover '+image.file.name}
+                  onClick={()=>setImages(previous=>previous.filter(item=>item.id!==image.id))}>Remover</Button>
+              </li>)}
+            </ul>
+            <p className="text-muted-foreground">{project?'Ao instalar, as imagens serão salvas em referencias/ na pasta escolhida.':'Se copiar o comando manualmente, anexe estas imagens também na conversa do Codex.'}</p>
+          </>}
         </div>
         <section>
           <h3 className="m-0 mb-2 text-sm font-semibold">Pasta do projeto{!requiresFolder && ' (opcional)'}</h3>
@@ -107,10 +166,12 @@ function WorkflowReview({flow,projectOptions,issues,command,agents,skillNames,on
           {canLink?<Button variant="outline" disabled={pending} onClick={()=>act(link)}><FolderOpen/>Vincular pasta</Button>
             :<p className="text-sm text-muted-foreground">Para instalar diretamente, use Chrome ou Edge. Você também pode baixar a skill.</p>}
           </div>
-          {template?.group==='Código' && writesCode && <label className="flex items-center gap-2 py-2 text-sm">
-            <input type="checkbox" className="shrink-0" checked={initialize} disabled={pending} onChange={event=>{setInitialize(event.target.checked);setFeedback('')}}/>
-            Projeto novo · preparar a base com hm-init
-          </label>}
+          {writesCode && <div className="mt-3 grid gap-1 text-sm">
+            <label className="font-semibold" htmlFor="workflow-project-mode">Tipo de projeto</label>
+            <Choice id="workflow-project-mode" label="Tipo de projeto" value={projectMode} disabled={pending}
+              options={[[ '', 'Identificar pela pasta'],['Projeto novo.','Novo · definir com hm-init'],['Projeto existente.','Existente · manter a stack']]}
+              onChange={value=>{setProjectMode(value);setFeedback('')}}/>
+          </div>}
           <p className="mt-1 text-sm text-muted-foreground">{writesCode
             ? 'O Codex poderá editar o código na pasta escolhida.'
             : project || requiresFolder ? 'Os registros ficam em resultados/ na pasta do projeto.' : 'Os registros ficam na conversa do Codex.'}
@@ -122,7 +183,9 @@ function WorkflowReview({flow,projectOptions,issues,command,agents,skillNames,on
             const meta=deliverableMeta(step.deliverable_type)
             const agent=agents[step.agent_id]
             const primary=skillNames[step.skill_id]
-            const additional=(agent?.skill_ids ?? []).filter(id=>id!==step.skill_id).map(id=>skillNames[id]).filter(Boolean)
+            const additional=(agent?.skill_ids ?? []).filter(id=>id!==step.skill_id).map(id=>skillNames[id]).filter(name=>
+              name && (name!=='hm-init'||index===firstWriteIndex) && (name!=='revisao-figma'||flow.template_id!=='codigo-briefing')
+            )
             const inputs=flow.steps.filter(item=>step.after?.includes(item.id)).map(item=>item.title)
             return <li className="grid grid-cols-[1.3rem_minmax(0,1fr)] gap-1 border-0 border-b border-solid border-border px-3 py-3 text-sm last:border-b-0" key={step.id}>
               <span aria-hidden="true" className="pt-0.5 tabular-nums text-muted-foreground">{index+1}.</span>
@@ -169,6 +232,16 @@ function WorkflowReview({flow,projectOptions,issues,command,agents,skillNames,on
       </div>
     </DialogContent>
   </Dialog>
+}
+
+function ImagePreview({file}){
+  const [url,setUrl]=useState('')
+  useEffect(()=>{
+    const preview=URL.createObjectURL(file)
+    setUrl(preview)
+    return ()=>URL.revokeObjectURL(preview)
+  },[file])
+  return url && <img src={url} alt="" className="size-12 rounded-md object-contain"/>
 }
 
 export function openWorkflowReview(props){

@@ -752,16 +752,6 @@ details {
   overflow-wrap: anywhere
 }
 
-.project .switch {
-  margin: 0 0 24px
-}
-
-.project .switch select {
-  width: auto;
-  min-width: min(300px, 100%);
-  max-width: 100%
-}
-
 .project label {
   display: block;
   padding: 16px 8px;
@@ -811,12 +801,60 @@ details {
   margin-top: 18px
 }
 
-#folders,
+#folders:not(:has(.project-folders)),
 #imports:not(:empty) {
   border: 1px solid var(--line);
   border-radius: 16px;
   padding: 22px;
   margin-bottom: 20px
+}
+
+#folders:has(.project-folders) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.project-folders,
+.project-workflows {
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: clamp(12px, 2vw, 22px);
+}
+
+.project-folders button {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr);
+  justify-items: start;
+  text-align: left;
+  width: 100%;
+  height: auto;
+  min-height: 48px;
+  white-space: normal;
+  padding-block: 8px;
+  margin-block-start: 4px;
+}
+
+.project-folders small {
+  grid-column: 2;
+  margin: 0;
+  color: var(--color-muted-foreground);
+}
+
+.project-workflows-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 12px;
+}
+
+@media (max-width: 660px) {
+  #folders:has(.project-folders) {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 #projects .top-actions {

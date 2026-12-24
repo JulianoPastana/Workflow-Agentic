@@ -3,7 +3,7 @@ import {migrateProjects,projectStore,forgetWorkflowInstallations} from './projec
 import {deliverableChip} from './deliverables.js'
 import {compileWorkflow,workflowSlug} from './workflowCompiler.js'
 import { buttonVariants } from './components/ui/button-variants.js'
-import {hmSkills,hmAgents} from './hmSkills.js'
+import {hmSkills,hmAgents,workflowAgentUpgrade} from './hmSkills.js'
 import './theme.css'
 import {templates,createTemplate,defaultAgents,defaultSkills,defaultAgentSkills} from './templates.js'
 
@@ -63,6 +63,7 @@ collections.Agentes.push(['product-designer','Revisa fluxos de interface e decis
 collections.Agentes.forEach(item=>item[2]+='. Identifique incertezas e não invente evidências.')
 collections['Personas Sintéticas'].forEach((item,i)=>item[2]+=['. Evita etapas demoradas e fala de forma direta.','. Teme erros e pede exemplos em linguagem simples.','. Evita custos inesperados e faz perguntas detalhadas.'][i])
 const presetConfig={
+  workflowUpgrade:workflowAgentUpgrade,
   skills:hmSkills,
   agents:hmAgents,
   centralize:{
@@ -665,7 +666,7 @@ async function prepareWorkflow(origin,model=null,selected=state,initialContext={
     const {flow,resources}=model?templateDraft(model,true):{flow:selected,resources:library}
     const template=model??templates.find(item=>item.id===flow.template_id)
     const flows=[state,...others]
-    const [{openWorkflowReview},{installWorkflow,linkProject},projects]=await Promise.all([
+    const [{openWorkflowReview},{installWorkflow,linkProject,saveWorkflowImages},projects]=await Promise.all([
       import('./WorkflowReview.jsx'),import('./projects.js'),projectStore(flows,slug,'getAll').catch(()=>[])
     ])
     if(!origin.isConnected) return
@@ -685,6 +686,12 @@ async function prepareWorkflow(origin,model=null,selected=state,initialContext={
       onLink:()=>linkProject(flows,slug),
       onContinue:(id,context)=>prepareWorkflow(origin,templates.find(item=>item.id===id),state,context),
       onDownload:()=>downloadWorkflow(compiled),
+      onSaveImages:async (id,images)=>{
+        const projects=await projectStore(flows,slug,'getAll')
+        const project=projects.find(item=>item.id===id)
+        if(!project?.handle) throw Error('Vincule a pasta novamente.')
+        return saveWorkflowImages(project.handle,images)
+      },
       onInstall:async id=>{
         const projects=await projectStore(flows,slug,'getAll')
         const project=projects.find(item=>item.id===id)

@@ -1,4 +1,3 @@
-import { mountChoice } from './Choice.jsx'
 import { buttonVariants } from './components/ui/button-variants.js'
 import { metadata } from './readMarkdown.js'
 
@@ -30,6 +29,7 @@ async function digest(content){
 }
 
 let current
+const selections=new Map()
 export async function linkProject(flows,slug){
   const handle=await window.showDirectoryPicker({id:'project',mode:'readwrite'})
   const projects=await projectStore(flows,slug,'getAll')
@@ -39,6 +39,36 @@ export async function linkProject(flows,slug){
   const project=projectRecord({handle},flows,slug)
   await projectStore(flows,slug,'put',project)
   return project
+}
+
+export async function saveWorkflowImages(handle,images){
+  if(!images.length) return []
+  if(await handle.requestPermission({mode:'readwrite'})!=='granted'){
+    throw Error('Permita a gravação na pasta para salvar as imagens.')
+  }
+  const name='flow-'+crypto.randomUUID()
+  const root=await handle.getDirectoryHandle('referencias',{create:true})
+  const directory=await root.getDirectoryHandle(name,{create:true})
+  const paths=[]
+  try {
+    for(const [index,{file,extension}] of images.entries()){
+      const filename=`${index+1}.${extension}`
+      const entry=await directory.getFileHandle(filename,{create:true})
+      const writer=await entry.createWritable()
+      try{
+        await writer.write(file)
+        await writer.close()
+      }catch(error){
+        await writer.abort().catch(()=>{})
+        throw error
+      }
+      paths.push(`referencias/${name}/${filename}`)
+    }
+  } catch(error){
+    await root.removeEntry(name,{recursive:true}).catch(()=>{})
+    throw error
+  }
+  return paths
 }
 
 export async function installWorkflow(project,flow,{flows,slug,compile,signal}){
@@ -72,7 +102,7 @@ export async function installWorkflow(project,flow,{flows,slug,compile,signal}){
 }
 
 export async function projects(root,{signal,flows,library,slug,compile,esc,persist,valid}){
-  root.innerHTML=`<header class="topbar"><div><h1>Projetos</h1><p>Vincule a raiz do projeto onde você usa o Codex.</p></div>
+  root.innerHTML=`<header class="topbar"><div><h1>Projetos</h1><p>Escolha uma pasta do Codex e instale os workflows que quer usar nela.</p></div>
     <div class="top-actions"><button class="button soft ${buttonVariants({variant:'outline',size:'lg'})}" id="import">Importar arquivos</button>
     <button class="button soft ${buttonVariants({variant:'outline',size:'lg'})}" id="import-folder">Importar pasta de skills</button>
     <button class="button primary ${buttonVariants({size:'lg'})}" id="link">Vincular pasta</button></div></header>
@@ -182,13 +212,10 @@ export async function projects(root,{signal,flows,library,slug,compile,esc,persi
     current=item.id
     report('Pasta vinculada. Escolha os workflows para instalar.')
     draw()
+    $('#folders [aria-pressed=true]')?.focus()
   })
-  let picker
-  signal.addEventListener('abort',()=>picker?.unmount(),{once:true})
   function draw(){
     if(signal.aborted) return
-    picker?.unmount()
-    picker=null
     const panel=$('#folders')
     const project=linked.find(p=>p.id===current)||linked[0]
     if(!project){
@@ -199,54 +226,85 @@ export async function projects(root,{signal,flows,library,slug,compile,esc,persi
     }
     const {handle,installed}=project
     current=project.id
-    panel.innerHTML=`<div class="switch"><div id="project-picker"></div>
-      <button id="unlink-project" class="${buttonVariants({variant:'link'})}">Desvincular</button></div>
-      <h2>Workflows para ${esc(handle.name)}</h2>
+    const selected=selections.get(project.id)??new Set()
+    selections.set(project.id,selected)
+    panel.innerHTML=`<nav class="project-folders" aria-label="Pastas vinculadas">
+      <h2>Pastas vinculadas</h2>
+      ${linked.map((item,index)=>{
+        const count=Object.keys(item.workflow_links).length
+        return `<button type="button" data-folder="${index}" aria-pressed="${item.id===project.id}" class="${buttonVariants({variant:item.id===project.id?'secondary':'ghost'})}">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 6q0-2 2-2h5l3 3h6q2 0 2 2v9q0 2-2 2H5q-2 0-2-2Z"/></svg>
+        <span>${esc(item.handle.name)}${linked.some(other=>other.id!==item.id&&other.handle.name===item.handle.name)?' · '+item.id.slice(0,5):''}</span>
+        <small>${count===1?'1 instalação registrada':count+' instalações registradas'}</small>
+      </button>`
+      }).join('')}
+      </nav><section class="project-workflows" aria-labelledby="project-workflows-title">
+      <div class="project-workflows-heading"><h2 id="project-workflows-title">Workflows em ${esc(handle.name)}</h2>
+      <button id="unlink-project" class="${buttonVariants({variant:'ghost',size:'sm'})}">Desvincular pasta</button></div>
       <p>Marque os fluxos para instalar ou atualizar. Desmarcar mantém os arquivos existentes.</p>
+      ${flows.length?'':'<p>Salve um workflow no editor para instalá-lo nesta pasta.</p>'}
       ${flows.map((f,i)=>{
         const name=slug(f)
         const linkedId=project.workflow_links[name]?.workflow_id
         const issue=linkedId && linkedId!==f.id?'Destino vinculado a outro workflow. Renomeie o fluxo.':
           !valid(f)?'Complete as etapas no editor':flows.filter(g=>slug(g)===name).length>1?'Renomeie um dos fluxos com o mesmo destino':/^(con|prn|aux|nul|com\d|lpt\d)$/.test(name)?'Nome reservado no Windows':''
-        return `<label><input type="checkbox" value="${i}" ${issue?'disabled':''}> <strong>${esc(f.name)}</strong>
+        return `<label><input type="checkbox" value="${i}" ${issue?'disabled':selected.has(f.id)?'checked':''}> <strong>${esc(f.name)}</strong>
           <small>${issue||(installed[name]?'Instalação registrada':'')}</small>
           <p>.agents/skills/${name}/SKILL.md</p></label>`
       }).join('')}
-      <button class="button primary ${buttonVariants({size:'lg'})}" disabled>Instalar selecionados</button><output></output>`
-    picker=mountChoice(panel.querySelector('#project-picker'),{
-      label:'Projeto ativo',value:project.id,
-      options:linked.map(p=>[p.id,p.handle.name+' · '+p.id.slice(0,5)]),
-      onChange:id=>queueMicrotask(()=>{current=id;report('');draw()})
-    })
+      <button class="button primary ${buttonVariants({size:'lg'})}" disabled>Instalar selecionados</button><output></output></section>`
+    const folderButtons=[...panel.querySelectorAll('[data-folder]')]
+    for(const button of folderButtons) button.onclick=()=>{
+      current=linked[button.dataset.folder].id
+      report('')
+      draw()
+      panel.querySelector('[aria-pressed=true]')?.focus()
+    }
     const unlink=panel.querySelector('#unlink-project')
     unlink.onclick=action(async()=>{
       if(!confirm('Desvincular esta pasta? Os arquivos instalados serão mantidos.'))return
       await store('delete',project.id)
+      selections.delete(project.id)
       linked.splice(linked.indexOf(project),1)
       report('Pasta desvinculada.')
       draw()
+      ($('#folders [aria-pressed=true]')??$('#link')).focus()
     })
     const install=panel.querySelector('.primary')
-    panel.onchange=()=>install.disabled=!panel.querySelector(':checked[type=checkbox]')
+    const checkboxes=[...panel.querySelectorAll('input[type=checkbox]')]
+    panel.onchange=()=>{
+      for(const checkbox of checkboxes){
+        if(checkbox.checked) selected.add(flows[checkbox.value].id)
+        else selected.delete(flows[checkbox.value].id)
+      }
+      install.disabled=!checkboxes.some(checkbox=>checkbox.checked)
+    }
+    panel.onchange()
     install.onclick=action(async()=>{
       const chosen=[...panel.querySelectorAll('input:checked')].map(el=>flows[el.value])
       const results=[]
       panel.querySelector('output').textContent=''
       report('')
       const recover='Use Vincular pasta, selecione a mesma pasta e permita a gravação. Depois tente instalar novamente.'
-      picker.disable()
+      folderButtons.forEach(button=>button.disabled=true)
+      const enabled=checkboxes.filter(checkbox=>!checkbox.disabled)
+      enabled.forEach(checkbox=>checkbox.disabled=true)
       unlink.disabled=$('#link').disabled=true
       for(const f of chosen){
         if(signal.aborted)return
         const name=slug(f)
         try{
           results.push(await installWorkflow(project,f,{flows,slug,compile,signal}))
+          selected.delete(f.id)
         }catch(error){results.push(name+' — '+(error.name==='NotAllowedError'?recover:error.message))}
       }
       if(signal.aborted)return
-      $('#link').disabled=false
+      $('#link').disabled=!canPickDirectory
       draw()
-      $('#folders output').textContent=results.join('\n')
+      const output=$('#folders output')
+      output.textContent=results.join('\n')
+      output.tabIndex=-1
+      output.focus()
     })
   }
   draw()

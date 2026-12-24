@@ -1,4 +1,3 @@
-import { createRoot } from 'react-dom/client'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './components/ui/select'
 
 // Radix reserves the empty string for its placeholder. An empty option
@@ -10,11 +9,4 @@ export function Choice({label,value,options,onChange,disabled,id}){
       {options.map(([key,text])=><SelectItem value={'v:'+key} key={key}>{text}</SelectItem>)}
     </SelectContent>
   </Select>
-}
-
-export function mountChoice(container,props){
-  const root=createRoot(container)
-  const draw=disabled=>root.render(<Choice {...props} disabled={disabled}/>)
-  draw(false)
-  return {disable:()=>draw(true),unmount:()=>root.unmount()}
 }

@@ -51,17 +51,21 @@ test('templates associam skills opcionais disponíveis a agentes novos', () => {
 test('briefing textual orienta implementação, QA e correções sem exigir design', () => {
   const library = { agents: [], skills: [], personas: [] }
   const flow = createTemplate(briefing, library)
-  const [criteria, implementation, verification, correction, review] = flow.steps
+  const [criteria, implementation, verification, correction, review, visualReview] = flow.steps
   assert.deepEqual(flow.steps.map(step => step.deliverable_type), [
-    '', 'implementacao-codigo', 'auditoria-codigo', 'implementacao-codigo', 'auditoria-codigo'
+    '', 'implementacao-codigo', 'auditoria-codigo', 'implementacao-codigo', 'auditoria-codigo', ''
   ])
   assert.deepEqual(implementation.after, [criteria.id])
   assert.deepEqual(verification.after, [criteria.id, implementation.id])
   assert.deepEqual(correction.after, [criteria.id, implementation.id, verification.id])
   assert.deepEqual(review.after, [criteria.id, verification.id, correction.id])
+  assert.deepEqual(visualReview.after, [criteria.id, review.id])
   const output = compileWorkflow(flow, library)
   assert.doesNotMatch(output, /figma/i)
   assert.match(output, /projeto novo confirmado.*hm-init/i)
+  for (const skill of ['briefing-de-produto', 'hm-engineer', 'hm-qa', 'revisao-interface-em-codigo']) {
+    assert.ok(output.includes('): ' + skill), skill)
+  }
   assert.match(output, /resultados\/implementar-a-partir-de-um-briefing\//)
   assert.equal(output.match(/NÃO crie, edite nem exclua arquivos de código/g)?.length, 2)
   library.agents = library.agents.filter(agent => agent.id !== verification.agent_id)
