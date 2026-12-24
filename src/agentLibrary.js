@@ -4,6 +4,7 @@ const defaults=new Map([
   ['pesquisador-ux',['Pesquisador UX','UX','mint']],
   ['avaliador-ux',['Avaliador UX','AU','blue']],
   ['designer-ui',['Designer UI','UI','violet']],
+  ['revisor-interface-codigo',['Revisor de Interface','RI','violet']],
   ['especialista-acessibilidade',['Especialista em Acessibilidade','EA','mint']],
   ['design-engineer',['Design Engineer','DE','blue']],
   ['product-designer',['Product Designer','PD','violet']],

@@ -146,6 +146,7 @@ export function snapshotOf({library,current,others},previous,now=iso(Date.now())
   const result={version:3,current_workflow_id:current.id,workflows:[],workflow_steps:[],workflow_step_dependencies:[]}
   if(previous?.hm_initialized===true) result.hm_initialized=true
   if(previous?.agents_centralized===true) result.agents_centralized=true
+  if(previous?.workflow_agents_upgraded===true) result.workflow_agents_upgraded=true
   const before=new Map()
   const edges=new Map()
   const dependencies=new Map()
@@ -239,6 +240,23 @@ function initializeCentralizedAgents(library,centralize){
   }
 }
 
+function upgradeWorkflowAgents(library,upgrade){
+  for(const preset of upgrade.skills){
+    if(!library.skills.some(row=>row.name===preset.name)) library.skills.push(entity(preset))
+  }
+  for(const [name,skillNames] of Object.entries(upgrade.links)){
+    const agents=library.agents.filter(row=>row.name===name)
+    if(agents.length!==1) continue
+    const agent=agents[0]
+    const ids=new Set(agent.skill_ids)
+    for(const skillName of skillNames){
+      const matches=library.skills.filter(row=>row.name===skillName)
+      if(matches.length===1) ids.add(matches[0].id)
+    }
+    agent.skill_ids=[...ids]
+  }
+}
+
 export function openLibrary(storage,collections,seed,hm){
   let raw=storage.getItem(STORAGE_KEY)
   if(raw===null){
@@ -257,10 +275,12 @@ export function openLibrary(storage,collections,seed,hm){
   const model=hydrate(structuredClone(previous))
   const needsHM=hm && previous.hm_initialized!==true
   const needsCentralize=Boolean(hm?.centralize) && previous.agents_centralized!==true
+  const needsWorkflowUpgrade=Boolean(hm?.workflowUpgrade) && previous.workflow_agents_upgraded!==true
   function save(data){
     const next=snapshotOf(data,previous)
     if(needsHM) next.hm_initialized=true
     if(needsCentralize) next.agents_centralized=true
+    if(needsWorkflowUpgrade) next.workflow_agents_upgraded=true
     const encoded=JSON.stringify(next)
     check(storage.getItem(STORAGE_KEY)===raw,'Outra aba alterou a biblioteca. Recarregue antes de salvar.')
     storage.setItem(STORAGE_KEY,encoded)
@@ -273,9 +293,10 @@ export function openLibrary(storage,collections,seed,hm){
       for(const step of row.steps??[]) step.updated_at=dates.get(step.id)
     }
   }
-  if(needsHM || needsCentralize){
+  if(needsHM || needsCentralize || needsWorkflowUpgrade){
     if(needsHM) initializeHM(model.library,hm)
     if(needsCentralize) initializeCentralizedAgents(model.library,hm.centralize)
+    if(needsWorkflowUpgrade) upgradeWorkflowAgents(model.library,hm.workflowUpgrade)
     save(model)
   }
   return {...model,save}

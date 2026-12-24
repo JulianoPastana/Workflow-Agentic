@@ -6,6 +6,7 @@ export const defaultAgents = {
   'pesquisador-ux': 'Explora hipóteses de uso e identifica o que precisa de pesquisa com pessoas reais.',
   'avaliador-ux': 'Percorre a jornada para identificar atritos e recomendar melhorias de usabilidade.',
   'designer-ui': 'Avalia a composição visual, a consistência dos componentes e os estados da interface.',
+  'revisor-interface-codigo': 'Revisa uma interface renderizada a partir do briefing, das referências e dos padrões do projeto.',
   'especialista-acessibilidade': 'Identifica barreiras de acesso e registra quais verificações exigem uma implementação funcional.',
   'design-engineer': 'Cria e ajusta frames no Figma dentro do escopo autorizado e preserva componentes compartilhados.',
   'redator': 'Organiza os dados recebidos em uma entrega clara e identifica informações pendentes.',
@@ -14,6 +15,18 @@ export const defaultAgents = {
 }
 
 export const defaultSkills = {
+  'briefing-de-produto': [
+    'Transforma texto, documentos e referências visuais em um escopo verificável.',
+    'Identifique público, tarefa, objetivo, restrições e exemplos de sucesso e erro. Indique a origem das decisões e separe hipóteses. Pergunte sobre lacunas que mudem a entrega e aguarde as respostas necessárias antes de fechar critérios.'
+  ],
+  'handoff-de-design': [
+    'Define e revisa entregas de design a partir dos padrões do projeto.',
+    'Mapeie a jornada em telas, estados e transições. Reutilize os componentes e tokens do destino, documente exceções e indique o que ainda precisa de revisão.'
+  ],
+  'revisao-interface-em-codigo': [
+    'Revisa a interface em execução ou por meio de capturas existentes.',
+    'Compare a jornada, a hierarquia, os estados, a legibilidade e a adaptação de tela aos critérios e às referências disponíveis. Verifique teclado e foco quando houver acesso ao render. Identifique visual observado, inferência de código e verificação pendente. Registre o impacto e o ajuste sugerido. Se o pedido não envolver interface, indique que a etapa não se aplica.'
+  ],
   'analise-heuristica': [
     'Avalie a experiência com critérios consistentes e severidade clara.',
     'Percorra cada tarefa e registre a heurística violada, evidência, gravidade de 0 a 4 e correção sugerida.'
@@ -49,17 +62,22 @@ export const defaultAgentSkills = {
   'avaliador-ux': ['analise-heuristica'],
   'designer-ui': ['revisao-figma'],
   'especialista-acessibilidade': ['revisao-acessibilidade'],
+  'revisor-interface-codigo': ['revisao-interface-em-codigo'],
+  'design-engineer': ['handoff-de-design'],
+  'redator': ['sintese-de-pesquisa'],
   'engenheiro-software': ['hm-engineer'],
   'qa-produto': ['hm-qa']
 }
 
-const optionalAgentSkills = {
-  'product-designer': ['hm-designer','hm-ux-flow'],
+export const optionalAgentSkills = {
+  'product-designer': ['hm-designer','hm-ux-flow','briefing-de-produto','impeccable'],
   'avaliador-ux': ['hm-ux-flow'],
-  'designer-ui': ['emil-design-eng','design-taste-frontend'],
+  'designer-ui': ['emil-design-eng','senior-eye','apple-design','design-taste-frontend','revisao-interface-em-codigo'],
+  'revisor-interface-codigo': ['emil-design-eng','senior-eye','apple-design'],
   'design-engineer': ['emil-design-eng'],
-  'engenheiro-software': ['hm-performance','hm-data-integrity'],
+  'engenheiro-software': ['hm-performance','hm-data-integrity','hm-init'],
   'auditor-seguranca': ['hm-security'],
+  'qa-produto': ['break-ui'],
   'engenheiro-deploy': ['hm-deploy','hm-security','hm-qa']
 }
 
@@ -187,18 +205,21 @@ export const templates = [
   },
   {
     id: 'codigo-briefing', group: 'Código', name: 'Implementar a partir de um briefing',
-    summary: 'Funcionalidade implementada e revisada com base no pedido e nas skills do projeto.',
+    summary: 'Código a partir de um briefing ou referências, com descoberta, implementação e QA.',
     placeholder: 'O que deve acontecer? Ex.: permitir salvar rascunhos e retomar a edição depois.',
-    referencesPlaceholder: 'Documentos, arquivos do projeto ou skills adicionais',
+    referencesPlaceholder: 'Links, documentos, imagens ou caminhos de arquivos do projeto',
     steps: [
       stage('Definir o comportamento esperado', 'product-designer',
-        'Use o briefing, os documentos disponíveis e o contexto do projeto. Aceite um pedido apenas em texto. Defina o objetivo, o escopo e exemplos verificáveis de sucesso e erro. Pergunte somente sobre lacunas que mudam o resultado e aguarde as respostas necessárias.'),
+        'Use o briefing, documentos, imagens, referências e arquivos do projeto que estiverem acessíveis. Identifique o comportamento pedido e registre critérios verificáveis de sucesso e erro. Se a referência não abrir, peça uma captura ou arquivo; se puder avançar com o briefing, registre o que ficou de fora. Para projeto novo, descubra o que a pessoa quer criar antes de decidir a stack.'),
       stage('Implementar a funcionalidade', 'engenheiro-software',
-        'Leia as instruções locais e aplique as skills disponíveis pertinentes ao pedido. Identifique as skills usadas e informe se alguma solicitada estiver ausente. Em projeto novo confirmado, use hm-init antes de implementar. Se faltar hm-init, peça orientação. Em projeto existente, reutilize os padrões e componentes da pasta. Implemente os critérios definidos, incluindo estados de interface quando aplicável. Não publique.'),
+        'Em projeto novo confirmado, use hm-init antes de implementar. Aplique a stack acordada. Em projeto existente, reutilize seus padrões e componentes. Implemente os critérios definidos, incluindo estados de interface quando aplicável. Não publique.'),
       stage('Validar o resultado contra o briefing', 'qa-produto',
         'Compare cada critério com a implementação. Com autorização, verifique o fluxo principal, entradas inválidas, recuperação de erros e regressões. Se houver interface, inclua responsividade e acessibilidade. Registre evidências, falhas reproduzíveis e o que ficou sem verificação.',
         { after: [0, 1] }),
-      ...correctionsAndReview
+      ...correctionsAndReview,
+      stage('Revisar a interface renderizada', 'revisor-interface-codigo',
+        'Se houver interface no escopo, compare a implementação com os critérios, os padrões locais e as referências visuais disponíveis. Inspecione o render em tamanhos relevantes quando acessível e relate pendências sem editar. Se não houver interface no escopo, registre a etapa como não aplicável.',
+        { after: [0, 4] })
     ]
   }
 ]
@@ -232,6 +253,7 @@ function ensureAgentId(library, name) {
 }
 
 export function createTemplate(template, library, name = template.name) {
+  if (template.id === 'codigo-briefing') ensureSkillId(library.skills, 'briefing-de-produto')
   const flow = entity({ name, template_id: template.id, description: template.summary, steps: [] })
   for (const { title, agent, type, notes, after } of template.steps) {
     const inputs = after ?? (flow.steps.length ? [flow.steps.length - 1] : [])
