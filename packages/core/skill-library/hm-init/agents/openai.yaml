@@ -1,0 +1,4 @@
+interface:
+  display_name: "HM Init"
+  short_description: "Initialize world-class project foundations"
+  default_prompt: "Use $hm-init to design the foundation for this new project."

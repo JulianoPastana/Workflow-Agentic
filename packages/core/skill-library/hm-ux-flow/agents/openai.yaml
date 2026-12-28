@@ -1,0 +1,4 @@
+interface:
+  display_name: "HM UX Flow"
+  short_description: "Review flow clarity and friction"
+  default_prompt: "Use $hm-ux-flow to review this user flow for friction and clarity."

@@ -1,6 +1,11 @@
+.tools/
 node_modules/
-dist/
 .vercel/
-.DS_Store
-.env*
+.env
+.env.*
 !.env.example
+coverage/
+dist/
+out/
+.DS_Store
+Thumbs.db
