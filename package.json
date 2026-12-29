@@ -1,37 +1,30 @@
 {
-  "name": "thats-flow-agents",
-  "private": true,
+  "name": "flow-agents-cli",
   "version": "0.1.0",
+  "description": "Editor local de agentes e workflows com exportadores para ferramentas de IA.",
   "type": "module",
-  "bin": {
-    "flow-agents": "./bin/flow-agents.mjs"
+  "engines": {
+    "node": ">=22"
   },
+  "bin": {
+    "flow-agents": "./packages/cli/bin/flow-agents.mjs"
+  },
+  "files": [
+    "packages/cli",
+    "packages/core",
+    "README.md"
+  ],
   "scripts": {
-    "dev": "vite --host 0.0.0.0",
-    "build": "vite build",
-    "preview": "vite preview --host 0.0.0.0",
-    "dev:local": "vite --host localhost --port 4173 --strictPort",
-    "flow-agents": "node ./bin/flow-agents.mjs",
-    "test": "node --test"
+    "build": "node scripts/build.mjs",
+    "icons": "node scripts/icons.mjs",
+    "dev": "node scripts/serve.mjs",
+    "start": "node scripts/serve.mjs",
+    "check": "node --check scripts/serve.mjs && node --check scripts/build.mjs && node --check packages/core/src/workflow.mjs && node --check packages/core/src/routines.mjs && node --check scripts/icons.mjs && node --check packages/cli/bin/flow-agents.mjs && node --check apps/studio/public/app.mjs",
+    "cli": "node packages/cli/bin/flow-agents.mjs",
+    "docker:up": "docker compose up --build",
+    "docker:down": "docker compose down"
   },
   "devDependencies": {
-    "shadcn": "4.24.1",
-    "vite": "^8.4.0"
-  },
-  "dependencies": {
-    "@supabase/supabase-js": "2.120.1",
-    "@tailwindcss/vite": "^4.3.5",
-    "class-variance-authority": "^0.7.1",
-    "clsx": "^2.1.1",
-    "lucide-react": "^1.94.0",
-    "radix-ui": "^1.9.1",
-    "react": "^19.3.1",
-    "react-dom": "^19.3.1",
-    "react-markdown": "^10.1.0",
-    "remark-gfm": "^4.0.1",
-    "tailwind-merge": "^3.7.3",
-    "tailwindcss": "^4.3.5",
-    "tw-animate-css": "^1.5.0",
-    "yaml": "^2.9.1"
+    "@phosphor-icons/core": "2.1.1"
   }
 }

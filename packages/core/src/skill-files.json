@@ -1,0 +1,1182 @@
+[
+    {
+        "id":  "anatomy",
+        "files":  [
+                      {
+                          "path":  ".gitattributes",
+                          "encoding":  "base64",
+                          "bytes":  89
+                      },
+                      {
+                          "path":  ".github/assets/dial-indicator.webp",
+                          "encoding":  "base64",
+                          "bytes":  17360
+                      },
+                      {
+                          "path":  ".github/assets/raptor-engine-apart.webp",
+                          "encoding":  "base64",
+                          "bytes":  35144
+                      },
+                      {
+                          "path":  ".github/assets/raptor-engine-firing.webp",
+                          "encoding":  "base64",
+                          "bytes":  37752
+                      },
+                      {
+                          "path":  ".github/assets/ripple-tank.webp",
+                          "encoding":  "base64",
+                          "bytes":  34680
+                      },
+                      {
+                          "path":  ".github/assets/turning-dial.webp",
+                          "encoding":  "base64",
+                          "bytes":  29958
+                      },
+                      {
+                          "path":  ".github/ISSUE_TEMPLATE/bug_report.yml",
+                          "encoding":  "utf8",
+                          "bytes":  2766
+                      },
+                      {
+                          "path":  ".github/ISSUE_TEMPLATE/config.yml",
+                          "encoding":  "utf8",
+                          "bytes":  213
+                      },
+                      {
+                          "path":  ".github/ISSUE_TEMPLATE/figure_request.yml",
+                          "encoding":  "utf8",
+                          "bytes":  1917
+                      },
+                      {
+                          "path":  ".github/PULL_REQUEST_TEMPLATE.md",
+                          "encoding":  "utf8",
+                          "bytes":  1005
+                      },
+                      {
+                          "path":  ".github/workflows/ci.yml",
+                          "encoding":  "utf8",
+                          "bytes":  1928
+                      },
+                      {
+                          "path":  ".gitignore",
+                          "encoding":  "base64",
+                          "bytes":  102
+                      },
+                      {
+                          "path":  "agents/openai.yaml",
+                          "encoding":  "utf8",
+                          "bytes":  120
+                      },
+                      {
+                          "path":  "CHANGELOG.md",
+                          "encoding":  "utf8",
+                          "bytes":  11323
+                      },
+                      {
+                          "path":  "CODE_OF_CONDUCT.md",
+                          "encoding":  "utf8",
+                          "bytes":  5673
+                      },
+                      {
+                          "path":  "CONTRIBUTING.md",
+                          "encoding":  "utf8",
+                          "bytes":  8867
+                      },
+                      {
+                          "path":  "evals/evals.json",
+                          "encoding":  "utf8",
+                          "bytes":  8226
+                      },
+                      {
+                          "path":  "examples/arcade-cabinet/arcade-cabinet.css",
+                          "encoding":  "utf8",
+                          "bytes":  3221
+                      },
+                      {
+                          "path":  "examples/arcade-cabinet/arcade-cabinet.html",
+                          "encoding":  "utf8",
+                          "bytes":  1007952
+                      },
+                      {
+                          "path":  "examples/arcade-cabinet/arcade-cabinet-light.html",
+                          "encoding":  "utf8",
+                          "bytes":  1007953
+                      },
+                      {
+                          "path":  "examples/arcade-cabinet/build.mjs",
+                          "encoding":  "utf8",
+                          "bytes":  51493
+                      },
+                      {
+                          "path":  "examples/arcade-cabinet/live.js",
+                          "encoding":  "utf8",
+                          "bytes":  21286
+                      },
+                      {
+                          "path":  "examples/arcade-cabinet/parts.mjs",
+                          "encoding":  "utf8",
+                          "bytes":  4296
+                      },
+                      {
+                          "path":  "examples/arcade-cabinet/screen.mjs",
+                          "encoding":  "utf8",
+                          "bytes":  6701
+                      },
+                      {
+                          "path":  "examples/desk-computer/build.mjs",
+                          "encoding":  "utf8",
+                          "bytes":  23023
+                      },
+                      {
+                          "path":  "examples/desk-computer/desk-computer.html",
+                          "encoding":  "utf8",
+                          "bytes":  237393
+                      },
+                      {
+                          "path":  "examples/desk-computer/desk-computer-light.html",
+                          "encoding":  "utf8",
+                          "bytes":  237394
+                      },
+                      {
+                          "path":  "examples/dial-indicator/build.mjs",
+                          "encoding":  "utf8",
+                          "bytes":  14973
+                      },
+                      {
+                          "path":  "examples/dial-indicator/dial-indicator.html",
+                          "encoding":  "utf8",
+                          "bytes":  136488
+                      },
+                      {
+                          "path":  "examples/dial-indicator/dial-indicator-light.html",
+                          "encoding":  "utf8",
+                          "bytes":  136489
+                      },
+                      {
+                          "path":  "examples/raptor-engine/build.mjs",
+                          "encoding":  "utf8",
+                          "bytes":  70705
+                      },
+                      {
+                          "path":  "examples/raptor-engine/live.js",
+                          "encoding":  "utf8",
+                          "bytes":  30752
+                      },
+                      {
+                          "path":  "examples/raptor-engine/raptor.css",
+                          "encoding":  "utf8",
+                          "bytes":  6792
+                      },
+                      {
+                          "path":  "examples/raptor-engine/raptor-engine.html",
+                          "encoding":  "utf8",
+                          "bytes":  1610582
+                      },
+                      {
+                          "path":  "examples/raptor-engine/raptor-engine-light.html",
+                          "encoding":  "utf8",
+                          "bytes":  1610583
+                      },
+                      {
+                          "path":  "examples/ripple-tank/build.mjs",
+                          "encoding":  "utf8",
+                          "bytes":  32062
+                      },
+                      {
+                          "path":  "examples/ripple-tank/live.js",
+                          "encoding":  "utf8",
+                          "bytes":  21720
+                      },
+                      {
+                          "path":  "examples/ripple-tank/model.mjs",
+                          "encoding":  "utf8",
+                          "bytes":  5004
+                      },
+                      {
+                          "path":  "examples/ripple-tank/ripple.css",
+                          "encoding":  "utf8",
+                          "bytes":  1675
+                      },
+                      {
+                          "path":  "examples/ripple-tank/ripple-tank.html",
+                          "encoding":  "utf8",
+                          "bytes":  505477
+                      },
+                      {
+                          "path":  "examples/ripple-tank/ripple-tank-light.html",
+                          "encoding":  "utf8",
+                          "bytes":  505478
+                      },
+                      {
+                          "path":  "examples/spot-plate/art.tsx",
+                          "encoding":  "utf8",
+                          "bytes":  4491
+                      },
+                      {
+                          "path":  "examples/spot-plate/drops.ts",
+                          "encoding":  "utf8",
+                          "bytes":  19131
+                      },
+                      {
+                          "path":  "examples/spot-plate/fan.ts",
+                          "encoding":  "utf8",
+                          "bytes":  2715
+                      },
+                      {
+                          "path":  "examples/spot-plate/figure.tsx",
+                          "encoding":  "utf8",
+                          "bytes":  1078
+                      },
+                      {
+                          "path":  "examples/spot-plate/geometry.ts",
+                          "encoding":  "utf8",
+                          "bytes":  10962
+                      },
+                      {
+                          "path":  "examples/spot-plate/live.tsx",
+                          "encoding":  "utf8",
+                          "bytes":  11718
+                      },
+                      {
+                          "path":  "examples/spot-plate/rig.ts",
+                          "encoding":  "utf8",
+                          "bytes":  8160
+                      },
+                      {
+                          "path":  "examples/spot-plate/spot-plate.css",
+                          "encoding":  "utf8",
+                          "bytes":  1518
+                      },
+                      {
+                          "path":  "examples/test-rig/art.tsx",
+                          "encoding":  "utf8",
+                          "bytes":  7372
+                      },
+                      {
+                          "path":  "examples/test-rig/figure.tsx",
+                          "encoding":  "utf8",
+                          "bytes":  850
+                      },
+                      {
+                          "path":  "examples/test-rig/geometry.ts",
+                          "encoding":  "utf8",
+                          "bytes":  13085
+                      },
+                      {
+                          "path":  "examples/test-rig/live.tsx",
+                          "encoding":  "utf8",
+                          "bytes":  17463
+                      },
+                      {
+                          "path":  "examples/test-rig/pose.ts",
+                          "encoding":  "utf8",
+                          "bytes":  3894
+                      },
+                      {
+                          "path":  "examples/test-rig/rig.ts",
+                          "encoding":  "utf8",
+                          "bytes":  5604
+                      },
+                      {
+                          "path":  "examples/test-rig/stretch.css",
+                          "encoding":  "utf8",
+                          "bytes":  1210
+                      },
+                      {
+                          "path":  "examples/test-rig/view.ts",
+                          "encoding":  "utf8",
+                          "bytes":  3116
+                      },
+                      {
+                          "path":  "examples/turning-dial/build.mjs",
+                          "encoding":  "utf8",
+                          "bytes":  32098
+                      },
+                      {
+                          "path":  "examples/turning-dial/dial.css",
+                          "encoding":  "utf8",
+                          "bytes":  509
+                      },
+                      {
+                          "path":  "examples/turning-dial/live.js",
+                          "encoding":  "utf8",
+                          "bytes":  12523
+                      },
+                      {
+                          "path":  "examples/turning-dial/stress.mjs",
+                          "encoding":  "utf8",
+                          "bytes":  19414
+                      },
+                      {
+                          "path":  "examples/turning-dial/turning-dial.html",
+                          "encoding":  "utf8",
+                          "bytes":  673893
+                      },
+                      {
+                          "path":  "examples/turning-dial/turning-dial-light.html",
+                          "encoding":  "utf8",
+                          "bytes":  673894
+                      },
+                      {
+                          "path":  "examples/turning-dial/turning-dial-verify-light.html",
+                          "encoding":  "utf8",
+                          "bytes":  701752
+                      },
+                      {
+                          "path":  "examples/turning-dial/turning-stress-light.html",
+                          "encoding":  "utf8",
+                          "bytes":  1228774
+                      },
+                      {
+                          "path":  "kit/audit.mjs",
+                          "encoding":  "utf8",
+                          "bytes":  92696
+                      },
+                      {
+                          "path":  "kit/canvas-painter.mjs",
+                          "encoding":  "utf8",
+                          "bytes":  27535
+                      },
+                      {
+                          "path":  "kit/gl.mjs",
+                          "encoding":  "utf8",
+                          "bytes":  8763
+                      },
+                      {
+                          "path":  "kit/gl-shared.mjs",
+                          "encoding":  "utf8",
+                          "bytes":  8863
+                      },
+                      {
+                          "path":  "kit/iso.css",
+                          "encoding":  "utf8",
+                          "bytes":  7698
+                      },
+                      {
+                          "path":  "kit/iso-kit.mjs",
+                          "encoding":  "utf8",
+                          "bytes":  35175
+                      },
+                      {
+                          "path":  "kit/iso-kit.ts",
+                          "encoding":  "utf8",
+                          "bytes":  38631
+                      },
+                      {
+                          "path":  "kit/lathe.mjs",
+                          "encoding":  "utf8",
+                          "bytes":  48028
+                      },
+                      {
+                          "path":  "kit/react/draw.tsx",
+                          "encoding":  "utf8",
+                          "bytes":  6602
+                      },
+                      {
+                          "path":  "kit/react/live.tsx",
+                          "encoding":  "utf8",
+                          "bytes":  4359
+                      },
+                      {
+                          "path":  "kit/tube.mjs",
+                          "encoding":  "utf8",
+                          "bytes":  14230
+                      },
+                      {
+                          "path":  "kit/turn.mjs",
+                          "encoding":  "utf8",
+                          "bytes":  139815
+                      },
+                      {
+                          "path":  "kit/turn-audit.mjs",
+                          "encoding":  "utf8",
+                          "bytes":  57157
+                      },
+                      {
+                          "path":  "kit/turn-build.mjs",
+                          "encoding":  "utf8",
+                          "bytes":  65265
+                      },
+                      {
+                          "path":  "kit/turn-fixed.mjs",
+                          "encoding":  "utf8",
+                          "bytes":  147055
+                      },
+                      {
+                          "path":  "LICENSE",
+                          "encoding":  "base64",
+                          "bytes":  1061
+                      },
+                      {
+                          "path":  "README.md",
+                          "encoding":  "utf8",
+                          "bytes":  24672
+                      },
+                      {
+                          "path":  "references/3d.md",
+                          "encoding":  "utf8",
+                          "bytes":  44644
+                      },
+                      {
+                          "path":  "references/craft.md",
+                          "encoding":  "utf8",
+                          "bytes":  50299
+                      },
+                      {
+                          "path":  "references/kit.md",
+                          "encoding":  "utf8",
+                          "bytes":  67873
+                      },
+                      {
+                          "path":  "references/motion.md",
+                          "encoding":  "utf8",
+                          "bytes":  22611
+                      },
+                      {
+                          "path":  "references/publish.md",
+                          "encoding":  "utf8",
+                          "bytes":  4113
+                      },
+                      {
+                          "path":  "references/react.md",
+                          "encoding":  "utf8",
+                          "bytes":  3614
+                      },
+                      {
+                          "path":  "references/verify.md",
+                          "encoding":  "utf8",
+                          "bytes":  43574
+                      },
+                      {
+                          "path":  "references/walkthrough.md",
+                          "encoding":  "utf8",
+                          "bytes":  5276
+                      },
+                      {
+                          "path":  "references/webgl.md",
+                          "encoding":  "utf8",
+                          "bytes":  61104
+                      },
+                      {
+                          "path":  "scripts/audit-affine-bounds.test.mjs",
+                          "encoding":  "utf8",
+                          "bytes":  4175
+                      },
+                      {
+                          "path":  "scripts/audit-cache.test.mjs",
+                          "encoding":  "utf8",
+                          "bytes":  1603
+                      },
+                      {
+                          "path":  "scripts/audit-clearance-envelope.test.mjs",
+                          "encoding":  "utf8",
+                          "bytes":  2407
+                      },
+                      {
+                          "path":  "scripts/audit-empty-clipping.test.mjs",
+                          "encoding":  "utf8",
+                          "bytes":  3936
+                      },
+                      {
+                          "path":  "scripts/audit-order-convergence.test.mjs",
+                          "encoding":  "utf8",
+                          "bytes":  2875
+                      },
+                      {
+                          "path":  "scripts/audit-path-origin.test.mjs",
+                          "encoding":  "utf8",
+                          "bytes":  1594
+                      },
+                      {
+                          "path":  "scripts/audit-profile.test.mjs",
+                          "encoding":  "utf8",
+                          "bytes":  2171
+                      },
+                      {
+                          "path":  "scripts/audit-projection.test.mjs",
+                          "encoding":  "utf8",
+                          "bytes":  1934
+                      },
+                      {
+                          "path":  "scripts/audit-slide-clearance.test.mjs",
+                          "encoding":  "utf8",
+                          "bytes":  2875
+                      },
+                      {
+                          "path":  "scripts/audit-svg-attributes.test.mjs",
+                          "encoding":  "utf8",
+                          "bytes":  3484
+                      },
+                      {
+                          "path":  "scripts/audit-taper.test.mjs",
+                          "encoding":  "utf8",
+                          "bytes":  1267
+                      },
+                      {
+                          "path":  "scripts/capture.mjs",
+                          "encoding":  "utf8",
+                          "bytes":  13283
+                      },
+                      {
+                          "path":  "scripts/capture.test.mjs",
+                          "encoding":  "utf8",
+                          "bytes":  2023
+                      },
+                      {
+                          "path":  "scripts/capture-current-geometry.test.mjs",
+                          "encoding":  "utf8",
+                          "bytes":  5109
+                      },
+                      {
+                          "path":  "scripts/capture-selector.test.mjs",
+                          "encoding":  "utf8",
+                          "bytes":  7665
+                      },
+                      {
+                          "path":  "scripts/chrome-port.mjs",
+                          "encoding":  "utf8",
+                          "bytes":  1083
+                      },
+                      {
+                          "path":  "scripts/chrome-startup.test.mjs",
+                          "encoding":  "utf8",
+                          "bytes":  1838
+                      },
+                      {
+                          "path":  "scripts/drive.mjs",
+                          "encoding":  "utf8",
+                          "bytes":  22086
+                      },
+                      {
+                          "path":  "scripts/drive.test.mjs",
+                          "encoding":  "utf8",
+                          "bytes":  3690
+                      },
+                      {
+                          "path":  "scripts/drive-actions.test.mjs",
+                          "encoding":  "utf8",
+                          "bytes":  1822
+                      },
+                      {
+                          "path":  "scripts/drive-async-until.test.mjs",
+                          "encoding":  "utf8",
+                          "bytes":  2743
+                      },
+                      {
+                          "path":  "scripts/drive-turn-controller.test.mjs",
+                          "encoding":  "utf8",
+                          "bytes":  2702
+                      },
+                      {
+                          "path":  "scripts/enter-key.test.mjs",
+                          "encoding":  "utf8",
+                          "bytes":  2560
+                      },
+                      {
+                          "path":  "scripts/fidelity-cut.test.mjs",
+                          "encoding":  "utf8",
+                          "bytes":  3702
+                      },
+                      {
+                          "path":  "scripts/fidelity-tube-coverage.test.mjs",
+                          "encoding":  "utf8",
+                          "bytes":  3223
+                      },
+                      {
+                          "path":  "scripts/fingerprint.mjs",
+                          "encoding":  "utf8",
+                          "bytes":  1241
+                      },
+                      {
+                          "path":  "scripts/inline-kit.mjs",
+                          "encoding":  "utf8",
+                          "bytes":  648
+                      },
+                      {
+                          "path":  "scripts/line-ends.mjs",
+                          "encoding":  "utf8",
+                          "bytes":  15143
+                      },
+                      {
+                          "path":  "scripts/lines.mjs",
+                          "encoding":  "utf8",
+                          "bytes":  1700
+                      },
+                      {
+                          "path":  "scripts/lines.test.mjs",
+                          "encoding":  "utf8",
+                          "bytes":  1537
+                      },
+                      {
+                          "path":  "scripts/lines-arcs.test.mjs",
+                          "encoding":  "utf8",
+                          "bytes":  2059
+                      },
+                      {
+                          "path":  "scripts/lines-bezier.test.mjs",
+                          "encoding":  "utf8",
+                          "bytes":  1769
+                      },
+                      {
+                          "path":  "scripts/lines-round.test.mjs",
+                          "encoding":  "utf8",
+                          "bytes":  2458
+                      },
+                      {
+                          "path":  "scripts/lines-rounded-rect.test.mjs",
+                          "encoding":  "utf8",
+                          "bytes":  2527
+                      },
+                      {
+                          "path":  "scripts/navigation.test.mjs",
+                          "encoding":  "utf8",
+                          "bytes":  2255
+                      },
+                      {
+                          "path":  "scripts/orbit-sampling.test.mjs",
+                          "encoding":  "utf8",
+                          "bytes":  2810
+                      },
+                      {
+                          "path":  "scripts/publish.mjs",
+                          "encoding":  "utf8",
+                          "bytes":  19497
+                      },
+                      {
+                          "path":  "scripts/publish.test.mjs",
+                          "encoding":  "utf8",
+                          "bytes":  5677
+                      },
+                      {
+                          "path":  "scripts/react-dots-opacity.test.mjs",
+                          "encoding":  "utf8",
+                          "bytes":  2817
+                      },
+                      {
+                          "path":  "scripts/react-readout-first-write.test.mjs",
+                          "encoding":  "utf8",
+                          "bytes":  3846
+                      },
+                      {
+                          "path":  "scripts/react-readout-target.test.mjs",
+                          "encoding":  "utf8",
+                          "bytes":  4657
+                      },
+                      {
+                          "path":  "scripts/react-solid-seamless.test.mjs",
+                          "encoding":  "utf8",
+                          "bytes":  2752
+                      },
+                      {
+                          "path":  "scripts/react-visibility-target.test.mjs",
+                          "encoding":  "utf8",
+                          "bytes":  3844
+                      },
+                      {
+                          "path":  "scripts/session.mjs",
+                          "encoding":  "utf8",
+                          "bytes":  4834
+                      },
+                      {
+                          "path":  "scripts/session.test.mjs",
+                          "encoding":  "utf8",
+                          "bytes":  2663
+                      },
+                      {
+                          "path":  "scripts/turn-bench.mjs",
+                          "encoding":  "utf8",
+                          "bytes":  3863
+                      },
+                      {
+                          "path":  "scripts/turn-check.mjs",
+                          "encoding":  "utf8",
+                          "bytes":  37440
+                      },
+                      {
+                          "path":  "scripts/turn-fidelity.mjs",
+                          "encoding":  "utf8",
+                          "bytes":  20164
+                      },
+                      {
+                          "path":  "scripts/turn-group-reference.test.mjs",
+                          "encoding":  "utf8",
+                          "bytes":  2174
+                      },
+                      {
+                          "path":  "scripts/turn-split-owner.test.mjs",
+                          "encoding":  "utf8",
+                          "bytes":  3411
+                      },
+                      {
+                          "path":  "SECURITY.md",
+                          "encoding":  "utf8",
+                          "bytes":  1240
+                      },
+                      {
+                          "path":  "SKILL.md",
+                          "encoding":  "utf8",
+                          "bytes":  31600
+                      },
+                      {
+                          "path":  "tests/fixtures/react-dots-dark.png",
+                          "encoding":  "base64",
+                          "bytes":  4032
+                      },
+                      {
+                          "path":  "tests/fixtures/react-dots-light.png",
+                          "encoding":  "base64",
+                          "bytes":  3848
+                      },
+                      {
+                          "path":  "tests/fixtures/react-solid-dark.png",
+                          "encoding":  "base64",
+                          "bytes":  9416
+                      },
+                      {
+                          "path":  "tests/fixtures/react-solid-light.png",
+                          "encoding":  "base64",
+                          "bytes":  9847
+                      }
+                  ]
+    },
+    {
+        "id":  "apple-design",
+        "files":  [
+                      {
+                          "path":  "SKILL.md",
+                          "encoding":  "utf8",
+                          "bytes":  23326
+                      }
+                  ]
+    },
+    {
+        "id":  "blender-product-fidelity",
+        "files":  [
+                      {
+                          "path":  "agents/openai.yaml",
+                          "encoding":  "utf8",
+                          "bytes":  238
+                      },
+                      {
+                          "path":  "references/lookdev-rendering.md",
+                          "encoding":  "utf8",
+                          "bytes":  3355
+                      },
+                      {
+                          "path":  "references/modeling.md",
+                          "encoding":  "utf8",
+                          "bytes":  3699
+                      },
+                      {
+                          "path":  "references/reference-analysis.md",
+                          "encoding":  "utf8",
+                          "bytes":  2738
+                      },
+                      {
+                          "path":  "references/validation-delivery.md",
+                          "encoding":  "utf8",
+                          "bytes":  2927
+                      },
+                      {
+                          "path":  "SKILL.md",
+                          "encoding":  "utf8",
+                          "bytes":  5857
+                      }
+                  ]
+    },
+    {
+        "id":  "break-ui",
+        "files":  [
+                      {
+                          "path":  "CATALOG.md",
+                          "encoding":  "utf8",
+                          "bytes":  8403
+                      },
+                      {
+                          "path":  "SKILL.md",
+                          "encoding":  "utf8",
+                          "bytes":  14555
+                      }
+                  ]
+    },
+    {
+        "id":  "emil-design-eng",
+        "files":  [
+                      {
+                          "path":  "SKILL.md",
+                          "encoding":  "utf8",
+                          "bytes":  28185
+                      }
+                  ]
+    },
+    {
+        "id":  "gsap",
+        "files":  [
+                      {
+                          "path":  "agents/openai.yaml",
+                          "encoding":  "utf8",
+                          "bytes":  99
+                      },
+                      {
+                          "path":  "references/effects.md",
+                          "encoding":  "utf8",
+                          "bytes":  8761
+                      },
+                      {
+                          "path":  "scripts/extract-audio-data.py",
+                          "encoding":  "utf8",
+                          "bytes":  6463
+                      },
+                      {
+                          "path":  "SKILL.md",
+                          "encoding":  "utf8",
+                          "bytes":  6392
+                      }
+                  ]
+    },
+    {
+        "id":  "hm-deploy",
+        "files":  [
+                      {
+                          "path":  "agents/openai.yaml",
+                          "encoding":  "utf8",
+                          "bytes":  183
+                      },
+                      {
+                          "path":  "SKILL.md",
+                          "encoding":  "utf8",
+                          "bytes":  12353
+                      }
+                  ]
+    },
+    {
+        "id":  "hm-designer",
+        "files":  [
+                      {
+                          "path":  "agents/openai.yaml",
+                          "encoding":  "utf8",
+                          "bytes":  184
+                      },
+                      {
+                          "path":  "SKILL.md",
+                          "encoding":  "utf8",
+                          "bytes":  6051
+                      }
+                  ]
+    },
+    {
+        "id":  "hm-engineer",
+        "files":  [
+                      {
+                          "path":  "agents/openai.yaml",
+                          "encoding":  "utf8",
+                          "bytes":  193
+                      },
+                      {
+                          "path":  "SKILL.md",
+                          "encoding":  "utf8",
+                          "bytes":  10539
+                      }
+                  ]
+    },
+    {
+        "id":  "hm-init",
+        "files":  [
+                      {
+                          "path":  "agents/openai.yaml",
+                          "encoding":  "utf8",
+                          "bytes":  183
+                      },
+                      {
+                          "path":  "SKILL.md",
+                          "encoding":  "utf8",
+                          "bytes":  12308
+                      }
+                  ]
+    },
+    {
+        "id":  "hm-qa",
+        "files":  [
+                      {
+                          "path":  "agents/openai.yaml",
+                          "encoding":  "utf8",
+                          "bytes":  156
+                      },
+                      {
+                          "path":  "SKILL.md",
+                          "encoding":  "utf8",
+                          "bytes":  11422
+                      }
+                  ]
+    },
+    {
+        "id":  "hm-ux-flow",
+        "files":  [
+                      {
+                          "path":  "agents/openai.yaml",
+                          "encoding":  "utf8",
+                          "bytes":  183
+                      },
+                      {
+                          "path":  "SKILL.md",
+                          "encoding":  "utf8",
+                          "bytes":  7078
+                      }
+                  ]
+    },
+    {
+        "id":  "hyperframes",
+        "files":  [
+                      {
+                          "path":  "agents/openai.yaml",
+                          "encoding":  "utf8",
+                          "bytes":  215
+                      },
+                      {
+                          "path":  "data-in-motion.md",
+                          "encoding":  "utf8",
+                          "bytes":  1296
+                      },
+                      {
+                          "path":  "house-style.md",
+                          "encoding":  "utf8",
+                          "bytes":  4585
+                      },
+                      {
+                          "path":  "palettes/bold-energetic.md",
+                          "encoding":  "utf8",
+                          "bytes":  417
+                      },
+                      {
+                          "path":  "palettes/clean-corporate.md",
+                          "encoding":  "utf8",
+                          "bytes":  410
+                      },
+                      {
+                          "path":  "palettes/dark-premium.md",
+                          "encoding":  "utf8",
+                          "bytes":  389
+                      },
+                      {
+                          "path":  "palettes/jewel-rich.md",
+                          "encoding":  "utf8",
+                          "bytes":  394
+                      },
+                      {
+                          "path":  "palettes/monochrome.md",
+                          "encoding":  "utf8",
+                          "bytes":  454
+                      },
+                      {
+                          "path":  "palettes/nature-earth.md",
+                          "encoding":  "utf8",
+                          "bytes":  399
+                      },
+                      {
+                          "path":  "palettes/neon-electric.md",
+                          "encoding":  "utf8",
+                          "bytes":  380
+                      },
+                      {
+                          "path":  "palettes/pastel-soft.md",
+                          "encoding":  "utf8",
+                          "bytes":  392
+                      },
+                      {
+                          "path":  "palettes/warm-editorial.md",
+                          "encoding":  "utf8",
+                          "bytes":  411
+                      },
+                      {
+                          "path":  "patterns.md",
+                          "encoding":  "utf8",
+                          "bytes":  2761
+                      },
+                      {
+                          "path":  "references/audio-reactive.md",
+                          "encoding":  "utf8",
+                          "bytes":  3064
+                      },
+                      {
+                          "path":  "references/captions.md",
+                          "encoding":  "utf8",
+                          "bytes":  5515
+                      },
+                      {
+                          "path":  "references/css-patterns.md",
+                          "encoding":  "utf8",
+                          "bytes":  8312
+                      },
+                      {
+                          "path":  "references/dynamic-techniques.md",
+                          "encoding":  "utf8",
+                          "bytes":  6886
+                      },
+                      {
+                          "path":  "references/motion-principles.md",
+                          "encoding":  "utf8",
+                          "bytes":  3907
+                      },
+                      {
+                          "path":  "references/transcript-guide.md",
+                          "encoding":  "utf8",
+                          "bytes":  7994
+                      },
+                      {
+                          "path":  "references/transitions.md",
+                          "encoding":  "utf8",
+                          "bytes":  11709
+                      },
+                      {
+                          "path":  "references/transitions/catalog.md",
+                          "encoding":  "utf8",
+                          "bytes":  6290
+                      },
+                      {
+                          "path":  "references/transitions/css-3d.md",
+                          "encoding":  "utf8",
+                          "bytes":  421
+                      },
+                      {
+                          "path":  "references/transitions/css-blur.md",
+                          "encoding":  "utf8",
+                          "bytes":  1787
+                      },
+                      {
+                          "path":  "references/transitions/css-cover.md",
+                          "encoding":  "utf8",
+                          "bytes":  1448
+                      },
+                      {
+                          "path":  "references/transitions/css-destruction.md",
+                          "encoding":  "utf8",
+                          "bytes":  4484
+                      },
+                      {
+                          "path":  "references/transitions/css-dissolve.md",
+                          "encoding":  "utf8",
+                          "bytes":  2462
+                      },
+                      {
+                          "path":  "references/transitions/css-distortion.md",
+                          "encoding":  "utf8",
+                          "bytes":  1803
+                      },
+                      {
+                          "path":  "references/transitions/css-grid.md",
+                          "encoding":  "utf8",
+                          "bytes":  370
+                      },
+                      {
+                          "path":  "references/transitions/css-light.md",
+                          "encoding":  "utf8",
+                          "bytes":  2376
+                      },
+                      {
+                          "path":  "references/transitions/css-mechanical.md",
+                          "encoding":  "utf8",
+                          "bytes":  1613
+                      },
+                      {
+                          "path":  "references/transitions/css-other.md",
+                          "encoding":  "utf8",
+                          "bytes":  838
+                      },
+                      {
+                          "path":  "references/transitions/css-push.md",
+                          "encoding":  "utf8",
+                          "bytes":  1195
+                      },
+                      {
+                          "path":  "references/transitions/css-radial.md",
+                          "encoding":  "utf8",
+                          "bytes":  1060
+                      },
+                      {
+                          "path":  "references/transitions/css-scale.md",
+                          "encoding":  "utf8",
+                          "bytes":  715
+                      },
+                      {
+                          "path":  "references/tts.md",
+                          "encoding":  "utf8",
+                          "bytes":  2562
+                      },
+                      {
+                          "path":  "references/typography.md",
+                          "encoding":  "utf8",
+                          "bytes":  9326
+                      },
+                      {
+                          "path":  "scripts/animation-map.mjs",
+                          "encoding":  "utf8",
+                          "bytes":  19178
+                      },
+                      {
+                          "path":  "scripts/contrast-report.mjs",
+                          "encoding":  "utf8",
+                          "bytes":  11913
+                      },
+                      {
+                          "path":  "SKILL.md",
+                          "encoding":  "utf8",
+                          "bytes":  21491
+                      },
+                      {
+                          "path":  "visual-styles.md",
+                          "encoding":  "utf8",
+                          "bytes":  9952
+                      }
+                  ]
+    },
+    {
+        "id":  "hyperframes-cli",
+        "files":  [
+                      {
+                          "path":  "agents/openai.yaml",
+                          "encoding":  "utf8",
+                          "bytes":  214
+                      },
+                      {
+                          "path":  "SKILL.md",
+                          "encoding":  "utf8",
+                          "bytes":  6986
+                      }
+                  ]
+    },
+    {
+        "id":  "senior-eye",
+        "files":  [
+                      {
+                          "path":  "references/patterns.md",
+                          "encoding":  "utf8",
+                          "bytes":  14425
+                      },
+                      {
+                          "path":  "references/solutions.md",
+                          "encoding":  "utf8",
+                          "bytes":  10534
+                      },
+                      {
+                          "path":  "scripts/measure.mjs",
+                          "encoding":  "utf8",
+                          "bytes":  70643
+                      },
+                      {
+                          "path":  "scripts/report.mjs",
+                          "encoding":  "utf8",
+                          "bytes":  80824
+                      },
+                      {
+                          "path":  "scripts/score.mjs",
+                          "encoding":  "utf8",
+                          "bytes":  9058
+                      },
+                      {
+                          "path":  "SKILL.md",
+                          "encoding":  "utf8",
+                          "bytes":  47000
+                      }
+                  ]
+    }
+]

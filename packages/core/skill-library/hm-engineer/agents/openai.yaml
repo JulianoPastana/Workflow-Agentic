@@ -1,0 +1,4 @@
+interface:
+  display_name: "HM Engineer"
+  short_description: "Audit production-grade engineering quality"
+  default_prompt: "Use $hm-engineer to audit this codebase for production readiness."

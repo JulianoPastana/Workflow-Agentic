@@ -1,0 +1,4 @@
+interface:
+  display_name: "HM Deploy"
+  short_description: "Validate deploy and release readiness"
+  default_prompt: "Use $hm-deploy to validate release readiness for this project."

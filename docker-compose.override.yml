@@ -1,0 +1,8 @@
+services:
+  studio:
+    volumes:
+      - ./apps/studio/public:/app/apps/studio/public:ro
+      - ./packages/core/src:/app/packages/core/src:ro
+      - ./scripts:/app/scripts:ro
+      - ./entrypoint.dev.sh:/app/entrypoint.dev.sh:ro
+    entrypoint: ["sh", "/app/entrypoint.dev.sh"]

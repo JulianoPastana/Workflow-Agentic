@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#ffffff" />
+    <meta name="description" content="Organize agentes, skills e caminhos de trabalho para design e desenvolvimento de produto." />
+    <link rel="icon" href="/favicon.svg" />
+    <title>Workflow – Agentic — Seu estúdio</title>
+    <link rel="stylesheet" href="/styles.css" />
+    <script type="module" src="/app.mjs"></script>
+  </head>
+  <body>
+    <div class="app-shell">
+      <aside class="sidebar" aria-label="Navegação principal">
+        <a class="brand" href="#agents" data-view="agents" aria-label="pastana.design · Agentes">
+          <picture><source media="(max-width: 480px)" srcset="/favicon.svg"><img src="/brand.svg" alt="pastana.design"></picture>
+        </a>
+
+        <div class="workspace-label">ESPAÇO DE TRABALHO</div>
+        <div class="workspace-card">
+          <span class="workspace-avatar" aria-hidden="true">JP</span>
+          <span><strong>Meu estúdio</strong><small>Rotina de produto</small></span>
+          <span class="workspace-chevron" aria-hidden="true"><svg class="ph" aria-hidden="true" focusable="false"><use href="/phosphor.svg#caret-down"></use></svg></span>
+        </div>
+
+        <div class="nav-section-label">CONFIGURAÇÃO</div>
+        <nav class="primary-nav" aria-label="Seções">
+          <a class="nav-link active" aria-label="Agentes" href="#agents" data-view="agents" aria-current="page">
+            <span class="nav-icon" aria-hidden="true"><svg class="ph" aria-hidden="true" focusable="false"><use href="/phosphor.svg#robot"></use></svg></span><span>Agentes</span><span class="nav-count" id="agentCount">3</span>
+          </a>
+          <a class="nav-link" aria-label="Skills" href="#skills" data-view="skills">
+            <span class="nav-icon" aria-hidden="true"><svg class="ph" aria-hidden="true" focusable="false"><use href="/phosphor.svg#stack"></use></svg></span><span>Skills</span><span class="nav-count" id="skillCount">21</span>
+          </a>
+          <a class="nav-link" aria-label="Caminhos" href="#workflows" data-view="workflows">
+            <span class="nav-icon" aria-hidden="true"><svg class="ph" aria-hidden="true" focusable="false"><use href="/phosphor.svg#tree-structure"></use></svg></span><span>Caminhos</span><span class="nav-count" id="workflowCount">2</span>
+          </a>
+        </nav>
+
+        <div class="nav-section-label workflow-nav-label">COMECE UM PROJETO</div>
+        <nav id="workflowNav" class="workflow-nav" aria-label="Caminhos de trabalho"></nav>
+
+        <div class="sidebar-spacer"></div>
+        <div class="local-card">
+          <span class="local-lock" aria-hidden="true"><svg class="ph" aria-hidden="true" focusable="false"><use href="/phosphor.svg#lock-key"></use></svg></span>
+          <div><strong>Local e privado</strong><small>Dados neste navegador</small></div>
+          <i aria-hidden="true"></i>
+        </div>
+        <div class="sidebar-footer"><span class="footer-avatar">JP</span><span><strong>Meu espaço</strong><small>Designer de produto</small></span></div>
+      </aside>
+
+      <main class="main-content">
+        <header class="topbar">
+          <div class="breadcrumbs"><span>Workflow – Agentic</span><span class="breadcrumb-divider">/</span><strong id="breadcrumbCurrent">Agentes</strong></div>
+          <div class="topbar-right"><span class="local-indicator"><i aria-hidden="true"></i> Funciona sem conta</span><span class="top-avatar">JP</span></div>
+        </header>
+
+        <section class="page-heading">
+          <div class="heading-copy">
+            <div class="eyebrow"><span class="eyebrow-line"></span> SUA ROTINA DE PRODUTO</div>
+            <h1 id="pageTitle">Agentes para o seu trabalho</h1><button id="settings" class="button button-secondary"><svg class="ph" aria-hidden="true" focusable="false"><use href="/phosphor.svg#pencil-simple"></use></svg>Editar caminho</button>
+            <p id="pageDescription">Três papéis que acompanham o caminho da ideia à interface validada.</p>
+          </div>
+          <div class="heading-actions">
+            <span class="saved-state" id="savedState"><i aria-hidden="true"><svg class="ph" aria-hidden="true" focusable="false"><use href="/phosphor.svg#check"></use></svg></i> Salvo neste navegador</span>
+            <button class="button button-secondary" id="importWorkflow" type="button"><svg class="ph" aria-hidden="true" focusable="false"><use href="/phosphor.svg#upload-simple"></use></svg>Importar JSON</button>
+            <button class="button button-secondary" id="openInstall" type="button"><svg class="ph" aria-hidden="true" focusable="false"><use href="/phosphor.svg#folder-open"></use></svg>Levar ao projeto</button>
+            <button class="button button-primary" id="exportWorkflow" type="button"><svg class="ph" aria-hidden="true" focusable="false"><use href="/phosphor.svg#download-simple"></use></svg>Exportar rotina</button>
+            <input id="fileInput" type="file" accept="application/json,.json" hidden />
+          </div>
+        </section>
+
+        <div class="content-area" id="viewContent"></div>
+        <footer class="page-footer"><span>Workflow – Agentic <span class="footer-separator">·</span> seu contexto e suas decisões continuam com você</span><span class="version-label">WORKSPACE LOCAL</span></footer>
+      </main>
+    </div>
+
+    <dialog class="editor-dialog" id="agentDialog" aria-labelledby="agentDialogTitle">
+      <form id="agentForm">
+        <div class="dialog-heading">
+          <div class="dialog-icon"><svg class="ph" aria-hidden="true" focusable="false"><use href="/phosphor.svg#robot"></use></svg></div>
+          <div><div class="dialog-eyebrow">PAPEL DO AGENTE</div><h2 id="agentDialogTitle">Editar agente</h2><p>Defina o que esse papel entende, decide e entrega.</p></div>
+          <button class="icon-button dialog-close" type="button" data-close="agentDialog" aria-label="Fechar"><svg class="ph" aria-hidden="true" focusable="false"><use href="/phosphor.svg#x"></use></svg></button>
+        </div>
+        <input id="agentId" type="hidden" />
+        <div class="editor-grid">
+          <label class="field-group"><span class="field-label">Nome</span><input class="field-input" id="agentName" maxlength="100" required /></label>
+          <label class="field-group"><span class="field-label">Especialidade</span><input class="field-input" id="agentRole" maxlength="120" required /></label>
+          <label class="field-group"><span class="field-label">Tipo de papel</span><select class="field-input" id="agentKind"><option value="agent">Agente de trabalho</option><option value="persona">Persona sintética</option></select></label>
+          <label class="field-group wide-field"><span class="field-label">Resumo</span><textarea class="field-textarea short-textarea" id="agentDescription" maxlength="2000" required></textarea></label>
+          <label class="field-group wide-field"><span class="field-label">Instruções de trabalho</span><textarea class="field-textarea long-textarea" id="agentInstructions" maxlength="50000" required></textarea><small class="field-helper">As instruções são incluídas no arquivo do agente para cada ferramenta escolhida.</small></label>
+        </div>
+        <div class="dialog-section-head"><div><span class="dialog-eyebrow">CAPACIDADES</span><h3>Skills deste agente</h3></div><a href="#skills" data-view="skills" data-close-dialog="agentDialog">Ver catálogo</a></div>
+        <button id="restore" type="button" class="button button-secondary">Restaurar instruções e skills padrão</button>
+        <div class="agent-skill-editor" id="agentSkillList"></div>
+        <div class="dialog-actions"><button class="button button-danger" id="deleteAgent" type="button">Remover agente</button><span class="dialog-action-spacer"></span><button class="button button-secondary" type="button" data-close="agentDialog">Cancelar</button><button class="button button-primary" type="submit">Salvar agente</button></div>
+      </form>
+    </dialog>
+
+    <dialog class="editor-dialog step-dialog" id="stepDialog" aria-labelledby="stepDialogTitle">
+      <form id="stepForm">
+        <div class="dialog-heading"><div class="dialog-icon"><svg class="ph" aria-hidden="true" focusable="false"><use href="/phosphor.svg#tree-structure"></use></svg></div><div><div class="dialog-eyebrow">ETAPA DO CAMINHO</div><h2 id="stepDialogTitle">Editar etapa</h2><p>Defina o contexto que passa de um papel para o próximo.</p></div><button class="icon-button dialog-close" type="button" data-close="stepDialog" aria-label="Fechar"><svg class="ph" aria-hidden="true" focusable="false"><use href="/phosphor.svg#x"></use></svg></button></div>
+        <input id="stepId" type="hidden" />
+        <div class="editor-grid">
+          <label class="field-group"><span class="field-label">Nome da etapa</span><input class="field-input" id="stepName" maxlength="120" required /></label>
+          <label class="field-group"><span class="field-label">Tipo de etapa</span><select class="field-input" id="stepType"><option value="agent">Agente</option><option value="checkpoint">Decisão humana</option></select></label>
+          <label class="field-group"><span class="field-label">Quem conduz</span><select class="field-input" id="stepAgent" required></select></label>
+          <label class="field-group" id="stepRoleGroup" hidden><span class="field-label">Responsável pela decisão</span><input class="field-input" id="stepRole" maxlength="120" /></label>
+          <label class="field-group wide-field"><span class="field-label">Brief</span><textarea class="field-textarea short-textarea" id="stepBrief" maxlength="50000" required></textarea></label>
+          <label class="field-group wide-field"><span class="field-label">Entrega para a próxima etapa</span><textarea class="field-textarea short-textarea" id="stepDeliverable" maxlength="50000" required></textarea></label>
+        </div>
+        <div class="dialog-section-head"><div><span class="dialog-eyebrow">PASSAGEM DE CONTEXTO</span><h3>Conexões deste ponto</h3></div></div>
+        <div class="step-connection-edit"><section><h4>Recebe contexto de</h4><div id="stepIncoming"></div></section><section><h4>Devolve ajustes para</h4><div id="stepReturns"></div></section></div>
+        <div class="dialog-actions"><button class="button button-danger" id="deleteStep" type="button">Remover etapa</button><span class="dialog-action-spacer"></span><button class="button button-secondary" type="button" data-close="stepDialog">Cancelar</button><button class="button button-primary" type="submit">Salvar etapa</button></div>
+      </form>
+    </dialog>
+
+    <dialog class="install-dialog" id="installDialog" aria-labelledby="installTitle">
+      <div class="dialog-heading"><div class="dialog-icon"><svg class="ph" aria-hidden="true" focusable="false"><use href="/phosphor.svg#arrow-up-right"></use></svg></div><div><div class="dialog-eyebrow">LEVE PARA O PROJETO</div><h2 id="installTitle">Exportar e instalar</h2><p>O JSON leva os agentes, caminhos, skills portáveis e a configuração completa.</p></div><button class="icon-button dialog-close" type="button" data-close="installDialog" aria-label="Fechar"><svg class="ph" aria-hidden="true" focusable="false"><use href="/phosphor.svg#x"></use></svg></button></div>
+      <fieldset class="target-fieldset"><legend class="field-label">FERRAMENTAS DE DESTINO</legend>
+        <label class="target-option"><input type="checkbox" value="codex" checked /><span class="target-logo codex-logo">C</span><span><strong>Codex</strong><small>.codex/agents + .agents/skills</small></span></label>
+        <label class="target-option"><input type="checkbox" value="claude" checked /><span class="target-logo claude-logo">Cl</span><span><strong>Claude Code</strong><small>.claude/agents + .claude/skills</small></span></label>
+        <label class="target-option"><input type="checkbox" value="antigravity" /><span class="target-logo antigravity-logo">A</span><span><strong>Antigravity</strong><small>.agents/agents + .agents/skills</small></span></label>
+        <label class="target-option"><input type="checkbox" value="generic" /><span class="target-logo generic-logo"><svg class="ph" aria-hidden="true" focusable="false"><use href="/phosphor.svg#file-text"></use></svg></span><span><strong>Markdown genérico</strong><small>agents/ + .flow-agents/skills</small></span></label>
+      </fieldset>
+      <div class="command-box"><div class="command-box-head"><span>Comando para a raiz do projeto</span><span class="command-lang">TERMINAL</span></div><div class="command-box-body"><code id="installCommand">Exporte primeiro o JSON.</code><button class="copy-command" id="copyCommand" type="button">Copiar</button></div></div>
+      <p class="dialog-footnote">Arquivos existentes são preservados. Use <code>--force</code> no terminal se quiser substituí-los.</p>
+      <div class="dialog-actions"><button class="button button-secondary" id="dialogExport" type="button">Exportar JSON</button><span class="dialog-action-spacer"></span><button class="button button-primary" type="button" data-close="installDialog">Fechar</button></div>
+    </dialog>
+    <dialog id="pathDialog" class="editor-dialog" aria-label="Editar caminho">
+      <form id="pathForm">
+        <h2>Editar caminho</h2>
+        <label class="field-group">Nome<input class="field-input" required maxlength="120" id="flowName"></label>
+        <label class="field-group">Objetivo<textarea class="field-textarea" required maxlength="2000" id="flowDescription"></textarea></label>
+        <div class="dialog-actions"><button type="button" class="button button-danger" data-action="remove-flow">Remover caminho</button><button type="button" class="button button-secondary" data-close="pathDialog">Cancelar</button><button class="button button-primary">Salvar</button></div>
+      </form>
+    </dialog>
+    <dialog id="templateDialog" class="editor-dialog" aria-labelledby="templateTitle">
+      <div class="dialog-heading"><div><h2 id="templateTitle">Adicionar um caminho</h2><p>Modelos opcionais que usam a mesma equipe. Edite as etapas depois de adicionar.</p></div><button type="button" class="icon-button" data-close="templateDialog" aria-label="Fechar"><svg class="ph" aria-hidden="true" focusable="false"><use href="/phosphor.svg#x"></use></svg></button></div>
+      <div id="templateList"></div>
+      <div class="dialog-actions"><button type="button" class="button button-secondary" data-action="blank-flow">Criar do zero</button><button type="button" class="button button-secondary" data-close="templateDialog">Cancelar</button></div>
+    </dialog>
+    <dialog id="runDialog" class="editor-dialog" aria-labelledby="runTitle">
+      <div class="dialog-heading"><div><h2 id="runTitle">Preparar trabalho</h2><p id="runFlowName"></p></div><button type="button" class="icon-button" data-close="runDialog" aria-label="Fechar"><svg class="ph" aria-hidden="true" focusable="false"><use href="/phosphor.svg#x"></use></svg></button></div>
+      <form id="runForm">
+        <div class="editor-grid">
+          <label class="field-group wide-field">Briefing<textarea id="runBrief" class="field-textarea" required maxlength="20000" placeholder="Qual resultado você precisa? Para quem e com quais restrições?"></textarea></label>
+          <label class="field-group wide-field">Referências e decisões existentes<textarea id="runReferences" class="field-textarea" maxlength="10000" placeholder="Links do Figma, telas, stack definida, componentes, direção visual e entregas de rodadas anteriores."></textarea></label>
+          <label class="field-group">Entrega desta rodada<select id="runMode" class="field-input"><option value="analysis">Análise, conteúdo ou especificação</option><option value="figma">Criar ou ajustar no Figma</option><option value="code">Construir ou alterar código</option></select></label>
+          <label class="field-group">Onde vou trabalhar<select id="runTarget" class="field-input"><option value="codex">Codex</option><option value="claude">Claude Code</option><option value="antigravity">Antigravity</option><option value="generic">Outro ambiente</option></select></label>
+          <label><input id="runNew" type="checkbox"> Projeto novo</label>
+        </div>
+        <p class="field-helper" id="runDraftState">O briefing fica neste navegador, separado da equipe exportada.</p>
+        <button class="button button-primary" type="submit">Gerar instruções</button>
+      </form>
+      <div id="runResult" hidden>
+        <label class="field-group">Instruções para o ambiente de IA<textarea id="runOutput" class="field-textarea" readonly rows="10"></textarea></label>
+        <p class="field-helper">Cole na conversa do projeto aberto. Use “Levar ao projeto” para instalar os arquivos de skills. Acompanhe as decisões e as entregas nessa conversa.</p>
+        <button id="copyRun" class="button button-primary" type="button">Copiar instruções</button>
+      </div>
+    </dialog>
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  </body>
+</html>

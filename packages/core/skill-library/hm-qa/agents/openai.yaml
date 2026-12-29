@@ -1,0 +1,4 @@
+interface:
+  display_name: "HM QA"
+  short_description: "Validate software end to end"
+  default_prompt: "Use $hm-qa to validate this software end to end."

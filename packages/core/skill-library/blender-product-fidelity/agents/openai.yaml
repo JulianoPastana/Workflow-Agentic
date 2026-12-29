@@ -1,0 +1,4 @@
+interface:
+  display_name: "Blender Product Fidelity"
+  short_description: "Construa produtos 3D com fidelidade visual"
+  default_prompt: "Use $blender-product-fidelity para construir um produto 3D fiel a partir das minhas referências."

@@ -1,0 +1,4 @@
+interface:
+  display_name: "HM Designer"
+  short_description: "Review interface craft and sophistication"
+  default_prompt: "Use $hm-designer to review the quality of this interface."
