@@ -28,3 +28,11 @@ Para recuperar a versão antiga, reverta o commit de substituição em main ou p
 ## Verificação anterior à publicação
 
 O build e as verificações de sintaxe passaram. O build estático foi servido em localhost e verificado no Chrome com perfil temporário. Foram exercitados o comando de instalação, preparação de trabalho, modelos, restauração de recurso customizado após reload, exportação e largura mobile. Os quatro adaptadores também foram verificados com as skills completas.
+
+## Publicação realizada
+
+O PR #8 foi integrado à main no commit 5187787d3a1f3f4b351a66605c992095e0b028c1. A Vercel concluiu o deploy e o endereço https://thats-flow-agents.vercel.app foi verificado no Chrome sem autenticação. A validação incluiu instruções, modelos, reload, exportação e mobile.
+
+A conferência adicional do pacote publicado identificou que o npm omitia anatomy/.gitignore. A versão 0.1.1 preserva seu conteúdo por um arquivo de origem gitignore.txt e mantém o destino original no bundle. O manifesto interno usa sourcePath para essa correspondência. O build também verifica que todos os recursos do manifesto estão realmente no pacote npm. O pacote corrigido passou por init, validate e instalação dos quatro destinos, com 659 arquivos.
+
+O acesso temporário de automação criado para validar o preview foi revogado depois da conferência. A autenticação pessoal da Vercel e a proteção dos previews foram preservadas.

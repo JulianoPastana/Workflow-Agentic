@@ -59,6 +59,7 @@
                       },
                       {
                           "path":  ".gitignore",
+                          "sourcePath":  "gitignore.txt",
                           "encoding":  "base64",
                           "bytes":  102
                       },

@@ -26,8 +26,8 @@ const manifest = JSON.parse(await readFile(join(root, "packages/core/src/skill-f
 for (const skill of manifest) {
   if (!safeResourcePath(skill.id)) throw new Error("Skill inválida.");
   for (const file of skill.files) {
-    if (!safeResourcePath(file.path)) throw new Error("Recurso inválido.");
-    await copy("packages/core/skill-library/" + skill.id + "/" + file.path, "skill-resources/" + skill.id + "/" + file.path);
+    if (!safeResourcePath(file.path) || !safeResourcePath(file.sourcePath ?? file.path)) throw new Error("Recurso inválido.");
+    await copy("packages/core/skill-library/" + skill.id + "/" + (file.sourcePath ?? file.path), "skill-resources/" + skill.id + "/" + file.path);
   }
 }
 const pkg = JSON.parse(await readFile(join(root, "package.json"), "utf8"));
@@ -36,6 +36,13 @@ if (!process.env.npm_execpath) throw new Error("Execute npm run build.");
 const packed = JSON.parse(execFileSync(process.execPath, [
   process.env.npm_execpath, "pack", "--ignore-scripts", "--json", "--pack-destination", join(output, "downloads"),
 ], { cwd: root, encoding: "utf8" }));
+const packedPaths = new Set(packed[0].files.map(file => file.path));
+for (const skill of manifest) {
+  for (const file of skill.files) {
+    const source = "packages/core/skill-library/" + skill.id + "/" + (file.sourcePath ?? file.path);
+    if (!packedPaths.has(source)) throw new Error("O pacote npm omitiu um recurso necessário: " + source);
+  }
+}
 await writeFile(join(output, "install-info"), JSON.stringify({
   distribution: "static", cliPackage: "/downloads/" + packed[0].filename,
 }));

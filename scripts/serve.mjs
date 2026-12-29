@@ -12,8 +12,8 @@ const skillManifest = JSON.parse(await readFile(skillManifestPath, "utf8"));
 const skillResources = new Map();
 for (const skill of skillManifest) {
   for (const file of skill.files) {
-    if (!safeResourcePath(skill.id) || !safeResourcePath(file.path)) continue;
-    const diskPath = resolve(projectRoot, "packages/core/skill-library", skill.id, file.path);
+    if (!safeResourcePath(skill.id) || !safeResourcePath(file.path) || !safeResourcePath(file.sourcePath ?? file.path)) continue;
+    const diskPath = resolve(projectRoot, "packages/core/skill-library", skill.id, file.sourcePath ?? file.path);
     const diskRelative = relative(resolve(projectRoot, "packages/core/skill-library"), diskPath);
     if (!diskRelative || diskRelative.startsWith(".." + sep) || diskRelative === ".." || isAbsolute(diskRelative)) continue;
     skillResources.set("/skill-resources/" + skill.id + "/" + file.path, diskPath);

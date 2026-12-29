@@ -1,6 +1,6 @@
 {
   "name": "flow-agents-cli",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Editor local de agentes e workflows com exportadores para ferramentas de IA.",
   "type": "module",
   "engines": {
