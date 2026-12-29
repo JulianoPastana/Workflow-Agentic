@@ -123,10 +123,10 @@ async function hydrateDefaultWorkflow() {
     const entry = library.find((candidate) => candidate.id === skill.id);
     if (!entry) throw new Error("A skill " + skill.id + " não está no pacote local.");
     skill.files = await Promise.all(entry.files.map(async (file) => {
-      if (!safeResourcePath(file.path)) {
+      if (!safeResourcePath(file.path) || !safeResourcePath(file.sourcePath ?? file.path)) {
         throw new Error("A biblioteca contém um caminho de arquivo inválido para " + skill.id + ".");
       }
-      const source = resolve(packageRoot, "packages/core/skill-library", skill.id, file.path);
+      const source = resolve(packageRoot, "packages/core/skill-library", skill.id, file.sourcePath ?? file.path);
       const contents = await readFile(source);
       return {
         path: file.path,
